@@ -1,6 +1,6 @@
 {
-  "version": "1.6.1",
+  "version": "1.6.2",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "79253351148f837830a00997a95e459888d1e99e2728d77d18e79fe17488c575",
-  "notes": "Naprawiony odczyt muzyki, przycisk edycji widgetów na górnym pasku, edycja także prawym klikiem, błędy zapisywane w log.txt."
+  "sha256": "c965c6f1ed4487fa4a5317a8bd5bef8c1f37be4c299e22afc658f9aa92a02f67",
+  "notes": "Przyciski muzyki działają też klawiszami multimedialnymi, lepszy odczyt okładki, czas utworu co sekundę, wyspa na środku u góry z wykonawcą."
 }

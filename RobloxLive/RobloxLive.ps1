@@ -44,6 +44,8 @@ public static class RLWin {
   [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
   [DllImport("gdi32.dll")] public static extern IntPtr CreateRoundRectRgn(int x1, int y1, int x2, int y2, int w, int h);
   [DllImport("user32.dll")] public static extern int SetWindowRgn(IntPtr h, IntPtr rgn, bool redraw);
+  [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  public static void MediaKey(byte vk) { keybd_event(vk, 0, 1, UIntPtr.Zero); keybd_event(vk, 0, 3, UIntPtr.Zero); }
   public static IntPtr Find(string prefix) {
     IntPtr found = IntPtr.Zero;
     EnumWindows(delegate (IntPtr h, IntPtr p) {
@@ -93,7 +95,7 @@ Log "start port=$port"
 
 $http = New-Object System.Net.Http.HttpClient
 $http.Timeout = [TimeSpan]::FromSeconds(25)
-$AppVersion = '1.6.1'
+$AppVersion = '1.6.2'
 $http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
 $allowedHosts = @('apis.roblox.com', 'games.roblox.com', 'thumbnails.roblox.com')
 $script:pending = New-Object System.Collections.ArrayList
@@ -275,6 +277,18 @@ using Windows.Storage.Streams;
 
 public static class RLMedia
 {
+    public const string Via = "cs";
+    public static string Sniff(byte[] b)
+    {
+        if (b == null || b.Length < 12) return null;
+        if (b[0] == 0xFF && b[1] == 0xD8) return "image/jpeg";
+        if (b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47) return "image/png";
+        if (b[0] == 0x47 && b[1] == 0x49 && b[2] == 0x46) return "image/gif";
+        if (b[0] == 0x52 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x46 && b[8] == 0x57 && b[9] == 0x45 && b[10] == 0x42 && b[11] == 0x50) return "image/webp";
+        if (b[0] == 0x42 && b[1] == 0x4D) return "image/bmp";
+        return null;
+    }
+
     static GlobalSystemMediaTransportControlsSessionManager mgr;
     static string artKey = null, artB64 = "", artType = "";
     static int artTries = 0;
@@ -332,7 +346,8 @@ public static class RLMedia
         try { app = s.SourceAppUserModelId ?? ""; } catch { }
 
         GlobalSystemMediaTransportControlsSessionPlaybackInfo pb = null;
-        try { pb = s.GetPlaybackInfo(); if (pb != null) status = pb.PlaybackStatus.ToString(); } catch { }
+        string warn = null;
+        try { pb = s.GetPlaybackInfo(); if (pb != null) status = pb.PlaybackStatus.ToString(); } catch (Exception e) { warn = "stan: " + e.Message; }
         bool canPrev = true, canNext = true, canToggle = true;
         try
         {
@@ -355,13 +370,14 @@ public static class RLMedia
                 if (age > 0 && age < 3600) pos += age * rate;
             }
         }
-        catch { }
+        catch (Exception e) { if (warn == null) warn = "czas: " + e.Message; }
+        if (warn != null) r["warn"] = warn;
         if (pos < 0) pos = 0;
         if (dur < 0) dur = 0;
         if (dur > 0 && pos > dur) pos = dur;
 
         string key = title + "|" + artist + "|" + album;
-        r["ok"] = true; r["has"] = true; r["key"] = key;
+        r["ok"] = true; r["has"] = true; r["key"] = key; r["via"] = "cs";
         r["title"] = title; r["artist"] = artist; r["album"] = album;
         r["status"] = status; r["app"] = app;
         r["pos"] = Math.Round(pos, 1); r["dur"] = Math.Round(dur, 1);
@@ -380,15 +396,36 @@ public static class RLMedia
                     IRandomAccessStreamWithContentType st = W(th.OpenReadAsync(), 3000);
                     string type = "";
                     try { type = st.ContentType ?? ""; } catch { }
-                    using (Stream ns = WindowsRuntimeStreamExtensions.AsStreamForRead(st))
-                    using (MemoryStream ms = new MemoryStream())
+                    byte[] bytes = null;
+                    string err = null;
+                    try
                     {
-                        ns.CopyTo(ms);
-                        artB64 = Convert.ToBase64String(ms.ToArray());
+                        using (Stream ns = WindowsRuntimeStreamExtensions.AsStreamForRead(st.GetInputStreamAt(0)))
+                        using (MemoryStream ms = new MemoryStream()) { ns.CopyTo(ms); bytes = ms.ToArray(); }
                     }
-                    artType = type;
+                    catch (Exception e) { err = e.Message; }
+                    if (Sniff(bytes) == null)
+                    {
+                        try
+                        {
+                            DataReader dr = new DataReader(st.GetInputStreamAt(0));
+                            dr.InputStreamOptions = InputStreamOptions.Partial;
+                            MemoryStream ms = new MemoryStream();
+                            for (int i = 0; i < 200 && ms.Length < 8000000; i++)
+                            {
+                                uint n = W((IAsyncOperation<uint>)dr.LoadAsync(65536), 4000);
+                                if (n == 0) break;
+                                byte[] b = new byte[n]; dr.ReadBytes(b); ms.Write(b, 0, (int)n);
+                            }
+                            bytes = ms.ToArray();
+                        }
+                        catch (Exception e) { err = (err == null ? "" : err + "; ") + e.Message; }
+                    }
+                    string kind = Sniff(bytes);
+                    if (kind != null) { artB64 = Convert.ToBase64String(bytes); artType = kind; }
+                    else r["warn"] = "ok\u0142adka: " + (err ?? ("nieznany format, " + (bytes == null ? 0 : bytes.Length) + " B, " + type));
                 }
-                catch (Exception e) { r["artErr"] = e.Message; }
+                catch (Exception e) { r["warn"] = "ok\u0142adka: " + e.Message; }
             }
             r["art"] = artB64; r["artType"] = artType;
         }
@@ -407,6 +444,229 @@ public static class RLMedia
         else if (cmd == "prev") op = s.TrySkipPreviousAsync();
         if (op == null) return false;
         return W(op, 3000);
+    }
+}
+'@
+$rlMediaRCs = @'
+using System;
+using System.Collections;
+using System.IO;
+using System.Reflection;
+using System.Threading.Tasks;
+
+// Ta sama praca co RLMedia, ale bez metadanych Windows przy kompilacji: typy Windows Runtime
+// sa szukane dopiero w czasie dzialania, a metody wolane przez refleksje.
+public static class RLMediaR
+{
+    const string WR = ", ContentType=WindowsRuntime";
+    static Type tMgr, tSess, tProps, tInfo, tCtl, tTl, tRef, tRas, tCtp, tIn, tReader;
+    static MethodInfo asTask, asStream;
+    static object mgr;
+    static string artKey = null, artB64 = "", artType = "";
+    static int artTries = 0;
+
+    static Type T(string name, string ns)
+    {
+        Type t = Type.GetType(name + ", " + ns + WR);
+        if (t == null) throw new Exception("brak typu " + name);
+        return t;
+    }
+    static void Types()
+    {
+        if (asTask != null) return;
+        Type ext = Type.GetType("System.WindowsRuntimeSystemExtensions, System.Runtime.WindowsRuntime, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089", true);
+        foreach (MethodInfo m in ext.GetMethods(BindingFlags.Public | BindingFlags.Static))
+        {
+            if (m.Name != "AsTask" || !m.IsGenericMethodDefinition || m.GetGenericArguments().Length != 1) continue;
+            ParameterInfo[] ps = m.GetParameters();
+            if (ps.Length == 1 && ps[0].ParameterType.Name == "IAsyncOperation`1") { asTask = m; break; }
+        }
+        if (asTask == null) throw new Exception("brak AsTask");
+        Type sx = Type.GetType("System.IO.WindowsRuntimeStreamExtensions, System.Runtime.WindowsRuntime, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089", false);
+        if (sx != null) foreach (MethodInfo m in sx.GetMethods(BindingFlags.Public | BindingFlags.Static))
+            if (m.Name == "AsStreamForRead" && m.GetParameters().Length == 1) { asStream = m; break; }
+        const string MC = "Windows.Media.Control";
+        tMgr = T(MC + ".GlobalSystemMediaTransportControlsSessionManager", MC);
+        tSess = T(MC + ".GlobalSystemMediaTransportControlsSession", MC);
+        tProps = T(MC + ".GlobalSystemMediaTransportControlsSessionMediaProperties", MC);
+        tInfo = T(MC + ".GlobalSystemMediaTransportControlsSessionPlaybackInfo", MC);
+        tCtl = T(MC + ".GlobalSystemMediaTransportControlsSessionPlaybackControls", MC);
+        tTl = T(MC + ".GlobalSystemMediaTransportControlsSessionTimelineProperties", MC);
+        const string SS = "Windows.Storage.Streams";
+        tRef = T(SS + ".IRandomAccessStreamReference", SS);
+        tRas = T(SS + ".IRandomAccessStream", SS);
+        tCtp = T(SS + ".IContentTypeProvider", SS);
+        tIn = T(SS + ".IInputStream", SS);
+        tReader = T(SS + ".DataReader", SS);
+    }
+    static Exception Inner(Exception e)
+    {
+        while ((e is TargetInvocationException || e is AggregateException) && e.InnerException != null) e = e.InnerException;
+        return e;
+    }
+    static object Call(Type t, object o, string name, params object[] a)
+    {
+        MethodInfo m = t.GetMethod(name);
+        if (m == null) throw new Exception("brak " + name);
+        try { return m.Invoke(o, a); } catch (Exception e) { throw Inner(e); }
+    }
+    static object Prop(Type t, object o, string name)
+    {
+        PropertyInfo p = t.GetProperty(name);
+        if (p == null) throw new Exception("brak " + name);
+        try { return p.GetValue(o, null); } catch (Exception e) { throw Inner(e); }
+    }
+    static object Await(object op, Type res, int ms)
+    {
+        if (op == null) throw new Exception("Windows nic nie zwr\u00f3ci\u0142");
+        Task t;
+        try { t = (Task)asTask.MakeGenericMethod(res).Invoke(null, new object[] { op }); } catch (Exception e) { throw Inner(e); }
+        try { if (!t.Wait(ms)) throw new TimeoutException("Windows nie odpowiedzia\u0142 na czas"); }
+        catch (AggregateException e) { throw Inner(e); }
+        return t.GetType().GetProperty("Result").GetValue(t, null);
+    }
+    public static void Reset() { mgr = null; }
+    static object Pick()
+    {
+        Types();
+        if (mgr == null) mgr = Await(Call(tMgr, null, "RequestAsync"), tMgr, 10000);
+        if (mgr == null) throw new Exception("Windows nie zwr\u00f3ci\u0142 mened\u017cera multimedi\u00f3w");
+        object cur = null, first = null;
+        try { cur = Call(tMgr, mgr, "GetCurrentSession"); } catch { }
+        try
+        {
+            IEnumerable all = Call(tMgr, mgr, "GetSessions") as IEnumerable;
+            if (all != null) foreach (object s in all)
+            {
+                if (first == null) first = s;
+                try { if (Convert.ToString(Prop(tInfo, Call(tSess, s, "GetPlaybackInfo"), "PlaybackStatus")) == "Playing") return s; } catch { }
+            }
+        }
+        catch { }
+        return cur ?? first;
+    }
+    public static string Sniff(byte[] b)
+    {
+        if (b == null || b.Length < 12) return null;
+        if (b[0] == 0xFF && b[1] == 0xD8) return "image/jpeg";
+        if (b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47) return "image/png";
+        if (b[0] == 0x47 && b[1] == 0x49 && b[2] == 0x46) return "image/gif";
+        if (b[0] == 0x52 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x46 && b[8] == 0x57 && b[9] == 0x45 && b[10] == 0x42 && b[11] == 0x50) return "image/webp";
+        if (b[0] == 0x42 && b[1] == 0x4D) return "image/bmp";
+        return null;
+    }
+
+    static string Str(object o) { return o == null ? "" : Convert.ToString(o); }
+
+    public static Hashtable Get(string have)
+    {
+        Hashtable r = new Hashtable();
+        object s;
+        try { s = Pick(); } catch { mgr = null; throw; }
+        if (s == null) { r["ok"] = true; r["has"] = false; return r; }
+        object p = Await(Call(tSess, s, "TryGetMediaPropertiesAsync"), tProps, 3000);
+        if (p == null) { r["ok"] = true; r["has"] = false; return r; }
+        string title = Str(Prop(tProps, p, "Title")), artist = "", album = "", app = "", status = "Unknown", warn = null;
+        try { artist = Str(Prop(tProps, p, "Artist")); } catch { }
+        try { album = Str(Prop(tProps, p, "AlbumTitle")); } catch { }
+        try { app = Str(Prop(tSess, s, "SourceAppUserModelId")); } catch { }
+        object pb = null;
+        try { pb = Call(tSess, s, "GetPlaybackInfo"); status = Str(Prop(tInfo, pb, "PlaybackStatus")); } catch (Exception e) { warn = "stan: " + e.Message; }
+        bool canPrev = true, canNext = true, canToggle = true;
+        try
+        {
+            object c = Prop(tInfo, pb, "Controls");
+            canPrev = (bool)Prop(tCtl, c, "IsPreviousEnabled"); canNext = (bool)Prop(tCtl, c, "IsNextEnabled");
+            canToggle = (bool)Prop(tCtl, c, "IsPlayPauseToggleEnabled") || (bool)Prop(tCtl, c, "IsPlayEnabled") || (bool)Prop(tCtl, c, "IsPauseEnabled");
+        }
+        catch { }
+        double pos = 0, dur = 0;
+        try
+        {
+            object tl = Call(tSess, s, "GetTimelineProperties");
+            pos = ((TimeSpan)Prop(tTl, tl, "Position")).TotalSeconds;
+            dur = ((TimeSpan)Prop(tTl, tl, "EndTime") - (TimeSpan)Prop(tTl, tl, "StartTime")).TotalSeconds;
+            if (status == "Playing")
+            {
+                double age = (DateTimeOffset.Now - (DateTimeOffset)Prop(tTl, tl, "LastUpdatedTime")).TotalSeconds, rate = 1.0;
+                try { object pr = Prop(tInfo, pb, "PlaybackRate"); if (pr != null && Convert.ToDouble(pr) > 0) rate = Convert.ToDouble(pr); } catch { }
+                if (age > 0 && age < 3600) pos += age * rate;
+            }
+        }
+        catch (Exception e) { if (warn == null) warn = "czas: " + e.Message; }
+        if (pos < 0) pos = 0;
+        if (dur < 0) dur = 0;
+        if (dur > 0 && pos > dur) pos = dur;
+
+        string key = title + "|" + artist + "|" + album;
+        r["ok"] = true; r["has"] = true; r["key"] = key; r["via"] = "csr";
+        r["title"] = title; r["artist"] = artist; r["album"] = album;
+        r["status"] = status; r["app"] = app;
+        r["pos"] = Math.Round(pos, 1); r["dur"] = Math.Round(dur, 1);
+        r["canPrev"] = canPrev; r["canNext"] = canNext; r["canToggle"] = canToggle;
+        if (have != key)
+        {
+            if (artKey != key) { artKey = key; artB64 = ""; artType = ""; artTries = 0; }
+            object th = null;
+            try { th = Prop(tProps, p, "Thumbnail"); } catch { }
+            if (artB64.Length == 0 && th != null && artTries < 8)
+            {
+                artTries++;
+                string err = null;
+                byte[] bytes = null;
+                try
+                {
+                    object st = Await(Call(tRef, th, "OpenReadAsync"), T("Windows.Storage.Streams.IRandomAccessStreamWithContentType", "Windows.Storage.Streams"), 3000);
+                    if (asStream != null)
+                    {
+                        try
+                        {
+                            object input = Call(tRas, st, "GetInputStreamAt", (ulong)0);
+                            using (Stream ns = (Stream)asStream.Invoke(null, new object[] { input }))
+                            using (MemoryStream ms = new MemoryStream()) { ns.CopyTo(ms); bytes = ms.ToArray(); }
+                        }
+                        catch (Exception e) { err = Inner(e).Message; }
+                    }
+                    if (Sniff(bytes) == null)
+                    {
+                        try
+                        {
+                            object input = Call(tRas, st, "GetInputStreamAt", (ulong)0);
+                            object dr = tReader.GetConstructor(new Type[] { tIn }).Invoke(new object[] { input });
+                            try { PropertyInfo io = tReader.GetProperty("InputStreamOptions"); io.SetValue(dr, Enum.ToObject(io.PropertyType, 1), null); } catch { }
+                            MemoryStream ms = new MemoryStream();
+                            for (int i = 0; i < 200 && ms.Length < 8000000; i++)
+                            {
+                                uint n = (uint)Await(Call(tReader, dr, "LoadAsync", (uint)65536), typeof(uint), 4000);
+                                if (n == 0) break;
+                                byte[] b = new byte[n];
+                                Call(tReader, dr, "ReadBytes", b);
+                                ms.Write(b, 0, (int)n);
+                            }
+                            bytes = ms.ToArray();
+                        }
+                        catch (Exception e) { err = (err == null ? "" : err + "; ") + Inner(e).Message; }
+                    }
+                }
+                catch (Exception e) { err = Inner(e).Message; }
+                string kind = Sniff(bytes);
+                if (kind != null) { artB64 = Convert.ToBase64String(bytes); artType = kind; }
+                else if (warn == null) warn = "ok\u0142adka: " + (err ?? ("nieznany format, " + (bytes == null ? 0 : bytes.Length) + " B"));
+            }
+            r["art"] = artB64; r["artType"] = artType;
+        }
+        if (warn != null) r["warn"] = warn;
+        return r;
+    }
+
+    public static bool Cmd(string cmd)
+    {
+        object s;
+        try { s = Pick(); } catch { mgr = null; throw; }
+        if (s == null) return false;
+        string m = cmd == "toggle" ? "TryTogglePlayPauseAsync" : cmd == "next" ? "TrySkipNextAsync" : cmd == "prev" ? "TrySkipPreviousAsync" : null;
+        if (m == null) return false;
+        return (bool)Await(Call(tSess, s, m), typeof(bool), 3000);
     }
 }
 '@
@@ -456,6 +716,30 @@ function Init-MediaCs {
     if (-not $script:mediaCs) { Log ('media C#: nie skompilowal sie, zostaje PowerShell: ' + $last) }
   } catch { Log ('media C#: ' + (Get-ErrText $_)) }
   return [bool]$script:mediaCs
+}
+$script:mediaCsR = $null; $script:failA = 0; $script:failR = 0; $script:preferR = $false
+function Init-MediaCsR {
+  # wersja bez metadanych Windows przy kompilacji, wiec kompiluje sie zawsze tak samo
+  if ($null -ne $script:mediaCsR) { return [bool]$script:mediaCsR }
+  $script:mediaCsR = $false
+  try {
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime
+    Add-Type -TypeDefinition $rlMediaRCs -Language CSharp -IgnoreWarnings -ErrorAction Stop
+    $script:mediaCsR = $true
+    Log 'media: modul C# (refleksja) gotowy'
+  } catch { Log ('media C# R: nie skompilowal sie: ' + (Get-ErrText $_)) }
+  return [bool]$script:mediaCsR
+}
+$script:logOnce = @{}
+function Log-Once([string]$m) {
+  if ($script:logOnce.ContainsKey($m) -or $script:logOnce.Count -gt 60) { return }
+  $script:logOnce[$m] = $true; Log $m
+}
+function Note-Media($r) {
+  try {
+    Log-Once ('media: dziala przez ' + [string]$r.via + ', stan ' + [string]$r.status + ', program ' + [string]$r.app)
+    if ($r.warn) { Log-Once ('media uwaga (' + [string]$r.via + '): ' + [string]$r.warn) }
+  } catch {}
 }
 function Get-WinRtType([string]$name, [string]$winmd) {
   # najpierw zapis z nawiasami, tak jak w PowerShell 5.1 laduje sie typy Windows Runtime
@@ -527,23 +811,44 @@ function Read-Art($thumb) {
   return @{ b64 = [Convert]::ToBase64String($bytes); type = $type }
 }
 function Get-Media([string]$have) {
-  if (Init-MediaCs) {
-    try { return [RLMedia]::Get($have) }
-    catch { $m = Get-ErrText $_; Log ('media C#: ' + $m); return @{ ok = $false; error = ('Windows zgłosił błąd: ' + $m) } }
+  # kolejno: modul C# z metadanymi, modul C# z refleksja, PowerShell.
+  # Modul, ktory 3 razy z rzedu rzuci bledem, wypada; ten, ktory podaje stan odtwarzania, ma pierwszenstwo.
+  $r = $null; $errs = @()
+  $order = @('A', 'R'); if ($script:preferR) { $order = @('R', 'A') }
+  foreach ($k in $order) {
+    if ($r -and [string]$r.status -ne 'Unknown') { break }
+    $use = if ($k -eq 'A') { (Init-MediaCs) -and $script:failA -lt 3 } else { (Init-MediaCsR) -and $script:failR -lt 3 }
+    if (-not $use) { continue }
+    try {
+      $x = if ($k -eq 'A') { [RLMedia]::Get($have) } else { [RLMediaR]::Get($have) }
+      if ($k -eq 'A') { $script:failA = 0 } else { $script:failR = 0 }
+      if (-not $r -or ($x.has -and [string]$x.status -ne 'Unknown')) {
+        $r = $x
+        if ($k -eq 'R' -and $x.has -and [string]$x.status -ne 'Unknown') { $script:preferR = $true }
+      }
+    } catch {
+      $errs += ($k + ': ' + (Get-ErrText $_))
+      if ($k -eq 'A') { $script:failA++ } else { $script:failR++ }
+    }
   }
+  foreach ($e in $errs) { Log-Once ('media ' + $e) }
+  if ($r) { Note-Media $r; return $r }
   Init-Media
-  if (-not $script:media) { return @{ ok = $false; error = ('Windows nie udostępnił sterowania multimediami: ' + $script:mediaErr) } }
+  if (-not $script:media) {
+    $why = $script:mediaErr; if ($errs.Count) { $why = ($errs -join '; ') }
+    return @{ ok = $false; error = ('Windows nie udostępnił sterowania multimediami: ' + $why) }
+  }
   try {
     $s = Get-MediaSession
     if (-not $s) { return @{ ok = $true; has = $false } }
     $p = Await-WinRT ($s.TryGetMediaPropertiesAsync()) $script:tProps
-  } catch { $m = Get-ErrText $_; Log ("media sesja: " + $m); return @{ ok = $false; error = ('Nie odczytałem utworu: ' + $m) } }
+  } catch { $m = Get-ErrText $_; Log-Once ("media sesja: " + $m); return @{ ok = $false; error = ('Nie odczytałem utworu: ' + $m) } }
   # kazdy kawalek osobno: jak Windows nie poda czasu albo przyciskow, i tak pokazujemy utwor
   $title = ''; $artist = ''; $album = ''
-  try { $title = [string]$p.Title; $artist = [string]$p.Artist; $album = [string]$p.AlbumTitle } catch { Log ('media tytul: ' + (Get-ErrText $_)) }
+  try { $title = [string]$p.Title; $artist = [string]$p.Artist; $album = [string]$p.AlbumTitle } catch { Log-Once ('media tytul: ' + (Get-ErrText $_)) }
   $app = ''; try { $app = [string]$s.SourceAppUserModelId } catch {}
   $pb = $null; $status = 'Unknown'
-  try { $pb = $s.GetPlaybackInfo(); $status = [string]$pb.PlaybackStatus } catch { Log ('media stan: ' + (Get-ErrText $_)) }
+  try { $pb = $s.GetPlaybackInfo(); $status = [string]$pb.PlaybackStatus } catch { Log-Once ('media stan: ' + (Get-ErrText $_)) }
   $canPrev = $true; $canNext = $true; $canToggle = $true
   try { $c = $pb.Controls; $canPrev = [bool]$c.IsPreviousEnabled; $canNext = [bool]$c.IsNextEnabled; $canToggle = [bool]($c.IsPlayPauseToggleEnabled -or $c.IsPlayEnabled -or $c.IsPauseEnabled) } catch {}
   $pos = 0.0; $dur = 0.0
@@ -555,10 +860,10 @@ function Get-Media([string]$have) {
       $rate = 1.0; try { if ($pb.PlaybackRate) { $rate = [double]$pb.PlaybackRate } } catch {}
       if ($age -gt 0 -and $age -lt 3600) { $pos += $age * $rate }
     }
-  } catch { Log ('media czas: ' + (Get-ErrText $_)) }
+  } catch { Log-Once ('media czas: ' + (Get-ErrText $_)) }
   if ($dur -gt 0 -and $pos -gt $dur) { $pos = $dur }
   $key = $title + '|' + $artist + '|' + $album
-  $r = @{ ok = $true; has = $true; key = $key; title = $title; artist = $artist; album = $album
+  $r = @{ ok = $true; has = $true; via = 'ps'; key = $key; title = $title; artist = $artist; album = $album
           status = $status; app = $app; pos = [Math]::Round([Math]::Max(0, $pos), 1); dur = [Math]::Round([Math]::Max(0, $dur), 1)
           canPrev = $canPrev; canNext = $canNext; canToggle = $canToggle }
   if ($have -ne $key) {
@@ -566,28 +871,41 @@ function Get-Media([string]$have) {
     $th = $null; try { $th = $p.Thumbnail } catch {}
     if (-not $script:art.b64 -and $th -and $script:tStream -and $script:art.tries -lt 8) {
       $script:art.tries++
-      try { $a = Read-Art $th; $script:art.b64 = $a.b64; $script:art.type = $a.type } catch { Log ("art: " + (Get-ErrText $_)) }
+      try { $a = Read-Art $th; $script:art.b64 = $a.b64; $script:art.type = $a.type } catch { Log-Once ("art: " + (Get-ErrText $_)) }
     }
     $r.art = $script:art.b64; $r.artType = $script:art.type
   }
   return $r
 }
 function Invoke-MediaCmd([string]$cmd) {
-  if (Init-MediaCs) {
-    try { return [bool][RLMedia]::Cmd($cmd) } catch { Log ('media C# polecenie: ' + (Get-ErrText $_)); return $false }
+  if ($cmd -notin @('toggle', 'next', 'prev')) { return $false }
+  $ok = $false
+  if (Init-MediaCs) { try { $ok = [bool][RLMedia]::Cmd($cmd) } catch { Log-Once ('media C# polecenie: ' + (Get-ErrText $_)) } }
+  if (-not $ok -and (Init-MediaCsR)) { try { $ok = [bool][RLMediaR]::Cmd($cmd) } catch { Log-Once ('media C# R polecenie: ' + (Get-ErrText $_)) } }
+  if (-not $ok) {
+    Init-Media
+    if ($script:media) {
+      try {
+        $s = Get-MediaSession
+        if ($s) {
+          $op = $null
+          if ($cmd -eq 'toggle') { $op = $s.TryTogglePlayPauseAsync() }
+          elseif ($cmd -eq 'next') { $op = $s.TrySkipNextAsync() }
+          elseif ($cmd -eq 'prev') { $op = $s.TrySkipPreviousAsync() }
+          if ($op) { $ok = [bool](Await-WinRT $op ([bool])) }
+        }
+      } catch { Log-Once ('media polecenie: ' + (Get-ErrText $_)) }
+    }
   }
-  Init-Media
-  if (-not $script:media) { return $false }
-  try {
-    $s = Get-MediaSession
-    if (-not $s) { return $false }
-    $op = $null
-    if ($cmd -eq 'toggle') { $op = $s.TryTogglePlayPauseAsync() }
-    elseif ($cmd -eq 'next') { $op = $s.TrySkipNextAsync() }
-    elseif ($cmd -eq 'prev') { $op = $s.TrySkipPreviousAsync() }
-    if (-not $op) { return $false }
-    return [bool](Await-WinRT $op ([bool]))
-  } catch { Log ('media polecenie: ' + (Get-ErrText $_)); return $false }
+  if (-not $ok) {
+    # ostatnia deska ratunku: te same klawisze multimedialne co na klawiaturze
+    try {
+      $vk = @{ toggle = 0xB3; next = 0xB0; prev = 0xB1 }[$cmd]
+      [RLWin]::MediaKey([byte]$vk); $ok = $true
+      Log-Once 'media: polecenia ida klawiszami multimedialnymi'
+    } catch { Log-Once ('media klawisz: ' + (Get-ErrText $_)) }
+  }
+  return $ok
 }
 
 $startupLnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'Roblox Live.lnk'
@@ -668,7 +986,7 @@ function Handle($ctx) {
         SendJson $ctx $sb.ToString()
       }
     }
-    '/media' { $mr = $null; try { $mr = Get-Media ([string]$req.QueryString['have']) } catch { $m = Get-ErrText $_; Log ("media: " + $m + ' (linia ' + $_.InvocationInfo.ScriptLineNumber + ')'); $mr = @{ ok = $false; error = $m } }; SendJson $ctx $mr }
+    '/media' { $mr = $null; try { $mr = Get-Media ([string]$req.QueryString['have']) } catch { $m = Get-ErrText $_; Log-Once ("media: " + $m + ' (linia ' + $_.InvocationInfo.ScriptLineNumber + ')'); $mr = @{ ok = $false; error = $m } }; SendJson $ctx $mr }
     '/media/cmd' { $ok = $false; try { $ok = Invoke-MediaCmd ([string]$body.cmd) } catch { Log ('media polecenie: ' + (Get-ErrText $_)) }; SendJson $ctx @{ ok = [bool]$ok } }
     '/log' { $t = [string]$body.msg; if ($t.Length -gt 800) { $t = $t.Substring(0, 800) }; Log ('strona: ' + $t); SendJson $ctx @{ ok = $true } }
     '/state'  { SendJson $ctx @{ autostart = (Test-Path $startupLnk); host = $(if ($script:form) { 'wv2' } else { 'edge' }) } }
@@ -774,7 +1092,8 @@ function Set-Island($m) {
     }
     $wa = [System.Windows.Forms.Screen]::FromRectangle($script:isl.normal).WorkingArea
     $mg = [int](10 * $sc)
-    $to = New-Object System.Drawing.Rectangle(($wa.Right - $w - $mg), ($wa.Top + $mg), $w, $h)
+    # na srodku u gory ekranu, jak wyspa w iPhonie
+    $to = New-Object System.Drawing.Rectangle(([int]($wa.Left + ($wa.Width - $w) / 2)), ($wa.Top + $mg), $w, $h)
     $r0 = $script:isl.r; $script:isl.r = $r
     Start-WinAnim $to $r0 $r $ms ''
   } else {

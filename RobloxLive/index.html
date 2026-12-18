@@ -276,12 +276,12 @@ body.island #island{display:block}
 body.island #island.show{opacity:1;filter:none;transform:none}
 body.island #rz{display:none!important}
 .shell{transition:opacity .24s ease,filter .26s ease,transform .3s cubic-bezier(.4,0,.2,1)}
-body.melt .shell{opacity:0;filter:blur(14px) saturate(140%);transform:scale(.86) translate(9%,-7%);pointer-events:none}
+body.melt .shell{opacity:0;filter:blur(14px) saturate(140%);transform:scale(.86) translate(0,-9%);pointer-events:none}
 body.island .shell{visibility:hidden}
 body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,body.island .sheet.on header{-webkit-app-region:no-drag;app-region:no-drag}
 .ic,.ie{position:absolute;inset:0;transition:opacity .2s ease,filter .24s ease,transform .34s cubic-bezier(.2,1.2,.35,1)}
 .ic{display:flex;align-items:center;gap:8px;padding:0 14px 0 8px}
-.ie{display:flex;flex-direction:column;gap:9px;padding:14px 16px 12px;opacity:0;filter:blur(8px);transform:scale(.92);transform-origin:100% 0;pointer-events:none}
+.ie{display:flex;flex-direction:column;gap:9px;padding:14px 16px 12px;opacity:0;filter:blur(8px);transform:scale(.92);transform-origin:50% 0;pointer-events:none}
 #island.x .ic{opacity:0;filter:blur(6px);transform:scale(1.06);pointer-events:none;transition-duration:.12s}
 #island.x .ie{opacity:1;filter:none;transform:none;pointer-events:auto;transition-delay:.07s}
 .iart{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none;background:linear-gradient(140deg,#1db954,#7c5cff)}
@@ -290,7 +290,11 @@ body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,bod
 .idot{display:none;width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:p2 2s infinite;margin-left:6px;flex:none}
 @keyframes p2{0%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
 #island.game .ic .iart{display:none}#island.game .idot{display:block}
-.itxt{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.005em}
+.itxt{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.15;letter-spacing:-.005em}
+.itxt b{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.itxt span{font-size:11px;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.itxt span:empty{display:none}
+.itxt b:only-child,.itxt b:has(+span:empty){font-size:13px}
 .itime{flex:none;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.62);font-variant-numeric:tabular-nums}
 .ieq{flex:none;display:flex;align-items:flex-end;gap:2px;height:14px;width:16px}
 .ieq i{flex:1;border-radius:2px;background:linear-gradient(180deg,#ffb199,#a78bfa);height:30%;animation:eq 1s ease-in-out infinite alternate}
@@ -473,15 +477,13 @@ body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,bod
 <div id="island" aria-label="Wyspa z muzyką">
   <div class="ic" id="isC">
     <img class="iart" id="isArt" alt=""><span class="idot"></span>
-    <span class="itxt" id="isTitle"></span>
-    <span class="ieq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span class="itxt"><b id="isTitle"></b><span id="isArtist"></span></span>
     <span class="itime" id="isLeft"></span>
   </div>
   <div class="ie" id="isE">
     <div class="ir1">
       <img class="iart" id="isArt2" alt="">
       <div class="imeta"><b id="isT2"></b><span id="isS2"></span></div>
-      <span class="ieq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
     </div>
     <div class="ir2" id="isProg"><span id="isPos">0:00</span><div class="ibar"><span id="isFill"></span></div><span id="isRem">-0:00</span></div>
     <div class="ir3">
@@ -848,7 +850,7 @@ function setupMusic() {
   musicIdle('Szukam muzyki…', '');
   pollMusic();
   mTimer = setInterval(pollMusic, 2000);
-  mTick = setInterval(tickMusic, 1000);
+  mTick = setInterval(tickMusic, 500);
 }
 // kafelek zostaje widoczny: pokazuje co gra, "nic nie gra" albo powód, dla którego muzyka nie działa
 function musicIdle(title, sub) {
@@ -869,10 +871,10 @@ async function pollMusic() {
     if (!m.has || !(m.title || m.artist)) { musicIdle('Nic teraz nie gra', 'Włącz muzykę w Spotify, YouTube albo innym odtwarzaczu'); return; }
     const changed = !mState || mState.key !== m.key;
     if ('art' in m) {
-      if (m.art) { $('mArt').src = 'data:' + (/^image\//.test(m.artType) ? m.artType : 'image/jpeg') + ';base64,' + m.art; mArtKey = m.key; }
+      if (m.art) { $('mArt').src = 'data:' + (/^image\//.test(m.artType) ? m.artType : 'image/jpeg') + ';base64,' + m.art; mArtKey = m.key; artBad = false; }
       else if (changed) { $('mArt').removeAttribute('src'); mArtKey = null; }
     } else if (changed) { $('mArt').removeAttribute('src'); mArtKey = null; }
-    mState = Object.assign(m, {at: Date.now()});
+    mState = fixState(m, changed);
     $('music').classList.remove('idle');
     $('mTitle').textContent = m.title || m.artist; $('mTitle').title = m.title || '';
     const app = appName(m.app);
@@ -885,6 +887,25 @@ async function pollMusic() {
   } catch (e) {
     if (++mFail >= 3) musicIdle('Muzyka niedostępna', 'Program Roblox Live nie odpowiada: ' + niceErr(e));
   } finally { mBusy = false; }
+}
+// Jeśli Windows nie poda stanu odtwarzania (status Unknown), zgadujemy go po tym, czy czas utworu idzie do przodu.
+// Pozycja z takich odczytów zmienia się skokami co kilka sekund, więc liczymy dalej od ostatniego skoku.
+let mAnchor = null, mManual = null, artBad = false;
+const KNOWN = ['Playing', 'Paused', 'Stopped', 'Closed', 'Opened', 'Changing'];
+function fixState(m, changed) {
+  const now = Date.now();
+  m.at = now;
+  if (KNOWN.includes(m.status)) { mAnchor = null; return m; }
+  if (changed || !mAnchor || m.pos < mAnchor.pos - 1.5 || m.pos > mAnchor.pos + 0.3) {
+    const moved = !changed && mAnchor && m.pos > mAnchor.pos + 0.3;
+    mAnchor = {pos: m.pos, at: now, moved: moved ? now : (mAnchor && !changed ? mAnchor.moved : 0)};
+  }
+  let playing = mAnchor.moved && now - mAnchor.moved < 8000;
+  if (mManual && now - mManual.at < 8000) playing = mManual.playing;
+  m.status = playing ? 'Playing' : 'Paused';
+  if (playing) { m.pos = mAnchor.pos; m.at = mAnchor.at; }
+  m.guessed = true;
+  return m;
 }
 function showPlay(playing) {
   $('isPlayIco').innerHTML = playing ? ICO_PAUSE : ICO_PLAY;
@@ -901,11 +922,20 @@ function tickMusic() {
   if (islandOn) islandTime();
 }
 async function mediaCmd(cmd) {
-  if (cmd === 'toggle' && mState) { mState.status = mState.status === 'Playing' ? 'Paused' : 'Playing'; mState.pos += (Date.now() - mState.at) / 1000; mState.at = Date.now(); showPlay(mState.status === 'Playing'); }
+  if (cmd === 'toggle' && mState) {
+    const was = mState.status === 'Playing';
+    mState.pos = curPos(mState); mState.at = Date.now(); mState.status = was ? 'Paused' : 'Playing'; showPlay(!was);
+    mManual = {playing: !was, at: Date.now()};
+    if (mAnchor) { mAnchor = {pos: mState.pos, at: Date.now(), moved: was ? 0 : Date.now()}; }
+    renderIsland();
+  }
+  if (cmd !== 'toggle') { mManual = null; mAnchor = null; }
   try { await api('/media/cmd', {cmd}); } catch {}
   setTimeout(pollMusic, 350); setTimeout(pollMusic, 1200);
 }
 $('mPlay').onclick = () => mediaCmd('toggle');
+// zepsuta okładka: chowamy obrazek zamiast pokazywać ikonę błędu
+for (const id of ['mArt', 'isArt', 'isArt2']) $(id).addEventListener('error', () => { const el = $(id); if (el.getAttribute('src')) { el.removeAttribute('src'); if (id === 'mArt' && !artBad) { artBad = true; report('okładka się nie wczytała'); } } });
 $('mNext').onclick = () => mediaCmd('next');
 $('mPrev').onclick = () => mediaCmd('prev');
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (isOn('music') || islandOn)) pollMusic(); });
@@ -970,6 +1000,7 @@ function renderIsland() {
     const art = $('mArt').getAttribute('src');
     for (const id of ['isArt', 'isArt2']) { if (art) $(id).src = art; else $(id).removeAttribute('src'); }
     $('isTitle').textContent = m.title || m.artist;
+    $('isArtist').textContent = m.title ? (m.artist || '') : '';
     $('isT2').textContent = m.title || m.artist;
     $('isS2').textContent = [m.title ? m.artist : '', appName(m.app)].filter(Boolean).join(' · ');
     $('isPrev').disabled = !m.canPrev; $('isNext').disabled = !m.canNext; $('isPlay').disabled = !m.canToggle;
@@ -980,6 +1011,7 @@ function renderIsland() {
     const n = game ? nf.format(game.playing || 0) : '–', name = $('gname').textContent;
     const thumb = $('thumb').getAttribute('src');
     $('isTitle').textContent = n + ' ' + (game && game.playing === 1 ? 'gracz' : 'graczy') + ' teraz';
+    $('isArtist').textContent = '';
     $('isLeft').textContent = '';
     if (thumb) $('isArt2').src = thumb; else $('isArt2').removeAttribute('src');
     $('isT2').textContent = name;
