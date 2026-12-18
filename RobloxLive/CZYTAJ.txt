@@ -1,4 +1,4 @@
-﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.6)
+﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.6.1)
 
 Uruchomienie:
 1. Zamknij poprzednią wersję widgetu, jeśli jest otwarta.
@@ -27,7 +27,8 @@ Obsługa:
   * przycisk w prawym dolnym rogu zmienia rozmiar: Mały, Średni, Duży,
   * "+ Widgety" na dole pokazuje listę wszystkich widgetów do włączenia i wyłączenia,
   * "Domyślny" przywraca początkowy układ, "Gotowe" (albo Esc) kończy edycję.
-  Tryb edycji włączysz też w ustawieniach przyciskiem "Edytuj widgety". Układ zapisuje się sam.
+  Tryb edycji włączysz też przyciskiem z kwadracikami i plusem u góry okna, prawym przyciskiem myszy
+  na panelu albo w ustawieniach ("Edytuj widgety"). Układ zapisuje się sam.
 - Aktualizacje: widget co kilka godzin sprawdza, czy w repo github.com/JayCeSt/roblox-stats-widget jest
   nowsza wersja. Jeśli tak, przyciemnia się i pokazuje duży przycisk UPDATE. Po kliknięciu pobiera nową wersję,
   sprawdza, czy plik jest cały, podmienia pliki w tym folderze i uruchamia się ponownie.

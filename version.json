@@ -1,6 +1,6 @@
 {
-  "version": "1.6.0",
+  "version": "1.6.1",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "8ed5ac73127ea42f660e635b2bf2b7c83ccea1da6f9c28574549cbf1c89f634f",
-  "notes": "Wyspa z muzyką w rogu ekranu, tryb edycji paneli, naprawiony kafelek muzyki i automatyczne aktualizacje."
+  "sha256": "79253351148f837830a00997a95e459888d1e99e2728d77d18e79fe17488c575",
+  "notes": "Naprawiony odczyt muzyki, przycisk edycji widgetów na górnym pasku, edycja także prawym klikiem, błędy zapisywane w log.txt."
 }

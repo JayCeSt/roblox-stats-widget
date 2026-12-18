@@ -114,14 +114,18 @@ select option{background:#1a1c26}
 /* window + responsive */
 header{gap:8px}
 .wc{display:flex;gap:6px;margin-left:2px}
+.shell>header{flex:none;padding:16px 18px 0;position:relative;z-index:2}
+.shell>header+.app{padding-top:10px}
+img{-webkit-user-drag:none;user-drag:none}
+#btnEditH.on{color:#fff;background:linear-gradient(135deg,#ff7a59,#c45cff);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
 .ib.sm{width:30px;height:30px;background:rgba(255,255,255,.06)}
 .ib.sm svg{width:15px;height:15px}
 .ib.x:hover{background:#e5484d}
 #btnPin[aria-pressed=true]{color:#fff;background:linear-gradient(135deg,#ff7a59,#c45cff);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
 #btnPin[aria-pressed=true] svg{fill:rgba(255,255,255,.9)}
 body.wv #btnRefresh{display:none}
-body.nd header{-webkit-app-region:drag;app-region:drag}
-body.wv:not(.nd) header{cursor:grab}
+body.nd .shell>header,body.nd .sheet.on header{-webkit-app-region:drag;app-region:drag}
+body.wv:not(.nd) .shell>header{cursor:grab}
 header .ib,header .wc{-webkit-app-region:no-drag;app-region:no-drag}
 footer{cursor:pointer;border-radius:10px}
 footer:hover{color:var(--mute)}
@@ -157,6 +161,8 @@ footer:hover{color:var(--mute)}
   .app{padding:8px 9px;gap:7px}
   #main{gap:7px}
   header{gap:6px;padding:2px 2px 0}
+  .shell>header{padding:10px 11px 0}
+  .shell>header+.app{padding-top:7px}
   .thumb{width:34px;height:34px;border-radius:10px}
   .ttl b{font-size:14px}
   .ttl span{font-size:11.5px}
@@ -272,7 +278,7 @@ body.island #rz{display:none!important}
 .shell{transition:opacity .24s ease,filter .26s ease,transform .3s cubic-bezier(.4,0,.2,1)}
 body.melt .shell{opacity:0;filter:blur(14px) saturate(140%);transform:scale(.86) translate(9%,-7%);pointer-events:none}
 body.island .shell{visibility:hidden}
-body.melt header,body.island header{-webkit-app-region:no-drag;app-region:no-drag}
+body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,body.island .sheet.on header{-webkit-app-region:no-drag;app-region:no-drag}
 .ic,.ie{position:absolute;inset:0;transition:opacity .2s ease,filter .24s ease,transform .34s cubic-bezier(.2,1.2,.35,1)}
 .ic{display:flex;align-items:center;gap:8px;padding:0 14px 0 8px}
 .ie{display:flex;flex-direction:column;gap:9px;padding:14px 16px 12px;opacity:0;filter:blur(8px);transform:scale(.92);transform-origin:100% 0;pointer-events:none}
@@ -339,16 +345,17 @@ body.melt header,body.island header{-webkit-app-region:no-drag;app-region:no-dra
 <body>
 <div class="shell">
 <div class="orbs"><i></i><i></i><i></i></div>
-<div class="app">
   <header>
     <img class="thumb" id="thumb" alt="">
     <div class="ttl"><b id="gname">Roblox Live</b><span id="gcreator">Statystyki gry na żywo</span></div>
     <button class="ib" id="btnRefresh" title="Odśwież" aria-label="Odśwież"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
     <button class="ib hidden" id="btnIsland" title="Zmień w wyspę w rogu ekranu" aria-label="Zmień widget w wyspę"><svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="6" rx="3"/><path d="M15 4h5v5"/></svg></button>
     <button class="ib" id="btnPin" title="Przypnij na wierzchu" aria-label="Przypnij na wierzchu" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/></svg></button>
+    <button class="ib" id="btnEditH" title="Edytuj widgety: przenoś, chowaj, zmieniaj rozmiar, dodawaj" aria-label="Edytuj widgety" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><path d="M16.5 13.5v6M13.5 16.5h6"/></svg></button>
     <button class="ib" id="btnSettings" title="Ustawienia" aria-label="Ustawienia"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     <span class="wc hidden" id="wc"><button class="ib sm" id="btnMin" title="Minimalizuj" aria-label="Minimalizuj"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button class="ib sm x" id="btnX" title="Zamknij" aria-label="Zamknij widget"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></span>
   </header>
+<div class="app">
 
   <section class="gate glass hidden" id="gate">
     <b id="gateTitle">Połącz widget z Roblox</b>
@@ -513,6 +520,15 @@ async function api(path, body) {
   if (!r.ok) throw new Error((j && j.error) || ('Lokalny serwer odpowiedział ' + r.status));
   return j;
 }
+// bledy strony trafiaja do log.txt, zeby dalo sie je znalezc bez narzedzi programisty
+let reported = 0;
+function report(msg) {
+  if (!TOKEN || reported >= 25) return;
+  reported++;
+  try { api('/log', {msg: String(msg).slice(0, 800)}).catch(() => {}); } catch {}
+}
+window.addEventListener('error', e => report('błąd: ' + e.message + ' @' + (e.lineno || 0) + ':' + (e.colno || 0)));
+window.addEventListener('unhandledrejection', e => { const r = e.reason; if (r && /Failed to fetch|Load failed|NetworkError/i.test(String(r.message || r))) return; report('obietnica: ' + (r && (r.stack || r.message) || r)); });
 async function getJSON(url, opt = {}) {
   const r = await api('/proxy', {url, method: opt.method || 'GET', body: opt.body ? JSON.stringify(opt.body) : null, auth: !!opt.auth});
   let j = null; try { j = JSON.parse(r.text); } catch {}
@@ -1143,6 +1159,7 @@ function setEditing(on) {
   editing = !!on;
   document.body.classList.toggle('editing', editing);
   $('editbar').classList.toggle('hidden', !editing);
+  $('btnEditH').classList.toggle('on', editing); $('btnEditH').setAttribute('aria-pressed', String(editing));
   document.querySelectorAll('#main > .panel').forEach(el => {
     el.querySelectorAll('.pb').forEach(b => b.remove());
     if (!editing) return;
@@ -1189,10 +1206,18 @@ $('main').addEventListener('pointerdown', ev => {
     ev.preventDefault(); startDrag(el, ev); return;
   }
   if (ev.target.closest('button,input,select,a')) return;
+  // bez tego przegladarka zaczyna zaznaczac albo przeciagac obrazek i przerywa przytrzymanie
+  if (ev.pointerType === 'mouse') ev.preventDefault();
   clearTimeout(lp && lp.t);
-  lp = {x: ev.clientX, y: ev.clientY, id: ev.pointerId, t: setTimeout(() => { const p = lp; lp = null; setEditing(true); startDrag(el, {clientX: p.x, clientY: p.y, pointerId: p.id}); if (navigator.vibrate) navigator.vibrate(10); }, 450)};
+  lp = {x: ev.clientX, y: ev.clientY, id: ev.pointerId, t: setTimeout(() => {
+    const p = lp; lp = null;
+    try { setEditing(true); startDrag(el, {clientX: p.x, clientY: p.y, pointerId: p.id}); if (navigator.vibrate) navigator.vibrate(10); } catch (e) { report('edycja: ' + (e && e.message)); }
+  }, 420)};
 });
-window.addEventListener('pointermove', ev => { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 6) { clearTimeout(lp.t); lp = null; } }, {passive: true});
+$('main').addEventListener('dragstart', ev => ev.preventDefault());
+// prawy przycisk na widgecie tez wlacza edycje
+$('main').addEventListener('contextmenu', ev => { if (ev.target.closest('#main > .panel') && !editing) { ev.preventDefault(); setEditing(true); } });
+window.addEventListener('pointermove', ev => { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 12) { clearTimeout(lp.t); lp = null; } }, {passive: true});
 window.addEventListener('pointerup', () => { if (lp) { clearTimeout(lp.t); lp = null; } });
 window.addEventListener('pointercancel', () => { if (lp) { clearTimeout(lp.t); lp = null; } });
 function startDrag(el, ev) {
@@ -1253,6 +1278,7 @@ $('eDone').onclick = () => setEditing(false);
 $('eReset').onclick = () => { layout = defLayout(); applyLayout(); setEditing(true); saveLayout(); setupMusic(); analytics(); if (universe) requestAnimationFrame(() => { drawSpark(hist); drawHourly(); }); };
 $('wClose').onclick = () => $('wsheet').classList.remove('on');
 $('btnEdit').onclick = () => { $('sheet').classList.remove('on'); setEditing(true); };
+$('btnEditH').onclick = () => { if (document.body.classList.contains('island')) return; setEditing(!editing); };
 
 // ---------- settings ----------
 async function openSettings() {

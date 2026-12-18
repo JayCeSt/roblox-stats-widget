@@ -93,7 +93,7 @@ Log "start port=$port"
 
 $http = New-Object System.Net.Http.HttpClient
 $http.Timeout = [TimeSpan]::FromSeconds(25)
-$AppVersion = '1.6.0'
+$AppVersion = '1.6.1'
 $http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
 $allowedHosts = @('apis.roblox.com', 'games.roblox.com', 'thumbnails.roblox.com')
 $script:pending = New-Object System.Collections.ArrayList
@@ -261,8 +261,202 @@ function Prune-History([string]$file) {
 }
 
 # ---------- muzyka: sterowanie multimediami Windows (to samo co przy klawiszach glosnosci) ----------
+# Najpierw probujemy malego modulu w C#, ktory Windows kompiluje w pamieci przy starcie (nic sie nie instaluje).
+# Caly dostep do Windows Runtime dzieje sie wtedy w skompilowanym kodzie, a nie przez PowerShell,
+# ktory na czesci komputerow nie radzi sobie z tymi obiektami. Jak sie nie uda, zostaje stara droga w PowerShell.
+$rlMediaCs = @'
+using System;
+using System.Collections;
+using System.IO;
+using System.Threading.Tasks;
+using Windows.Foundation;
+using Windows.Media.Control;
+using Windows.Storage.Streams;
+
+public static class RLMedia
+{
+    static GlobalSystemMediaTransportControlsSessionManager mgr;
+    static string artKey = null, artB64 = "", artType = "";
+    static int artTries = 0;
+
+    static T W<T>(IAsyncOperation<T> op, int ms)
+    {
+        Task<T> t = WindowsRuntimeSystemExtensions.AsTask(op);
+        try { if (!t.Wait(ms)) throw new TimeoutException("Windows nie odpowiedzia\u0142 na czas"); }
+        catch (AggregateException e) { throw e.InnerException ?? e; }
+        return t.Result;
+    }
+
+    public static void Init()
+    {
+        if (mgr == null) mgr = W(GlobalSystemMediaTransportControlsSessionManager.RequestAsync(), 10000);
+        if (mgr == null) throw new Exception("Windows nie zwr\u00f3ci\u0142 mened\u017cera multimedi\u00f3w");
+    }
+
+    public static void Reset() { mgr = null; }
+
+    static GlobalSystemMediaTransportControlsSession Pick()
+    {
+        Init();
+        GlobalSystemMediaTransportControlsSession cur = null, first = null;
+        try { cur = mgr.GetCurrentSession(); } catch { }
+        try
+        {
+            foreach (GlobalSystemMediaTransportControlsSession s in mgr.GetSessions())
+            {
+                if (first == null) first = s;
+                try
+                {
+                    GlobalSystemMediaTransportControlsSessionPlaybackInfo pi = s.GetPlaybackInfo();
+                    if (pi != null && pi.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing) return s;
+                }
+                catch { }
+            }
+        }
+        catch { }
+        return cur ?? first;
+    }
+
+    public static Hashtable Get(string have)
+    {
+        Hashtable r = new Hashtable();
+        GlobalSystemMediaTransportControlsSession s;
+        try { s = Pick(); }
+        catch { mgr = null; throw; }
+        if (s == null) { r["ok"] = true; r["has"] = false; return r; }
+
+        GlobalSystemMediaTransportControlsSessionMediaProperties p = W(s.TryGetMediaPropertiesAsync(), 3000);
+        if (p == null) { r["ok"] = true; r["has"] = false; return r; }
+        string title = p.Title ?? "", artist = p.Artist ?? "", album = p.AlbumTitle ?? "";
+        string app = "", status = "Unknown";
+        try { app = s.SourceAppUserModelId ?? ""; } catch { }
+
+        GlobalSystemMediaTransportControlsSessionPlaybackInfo pb = null;
+        try { pb = s.GetPlaybackInfo(); if (pb != null) status = pb.PlaybackStatus.ToString(); } catch { }
+        bool canPrev = true, canNext = true, canToggle = true;
+        try
+        {
+            var c = pb.Controls;
+            canPrev = c.IsPreviousEnabled; canNext = c.IsNextEnabled;
+            canToggle = c.IsPlayPauseToggleEnabled || c.IsPlayEnabled || c.IsPauseEnabled;
+        }
+        catch { }
+
+        double pos = 0, dur = 0;
+        try
+        {
+            GlobalSystemMediaTransportControlsSessionTimelineProperties tl = s.GetTimelineProperties();
+            pos = tl.Position.TotalSeconds;
+            dur = (tl.EndTime - tl.StartTime).TotalSeconds;
+            if (status == "Playing")
+            {
+                double age = (DateTimeOffset.Now - tl.LastUpdatedTime).TotalSeconds, rate = 1.0;
+                try { if (pb.PlaybackRate.HasValue && pb.PlaybackRate.Value > 0) rate = pb.PlaybackRate.Value; } catch { }
+                if (age > 0 && age < 3600) pos += age * rate;
+            }
+        }
+        catch { }
+        if (pos < 0) pos = 0;
+        if (dur < 0) dur = 0;
+        if (dur > 0 && pos > dur) pos = dur;
+
+        string key = title + "|" + artist + "|" + album;
+        r["ok"] = true; r["has"] = true; r["key"] = key;
+        r["title"] = title; r["artist"] = artist; r["album"] = album;
+        r["status"] = status; r["app"] = app;
+        r["pos"] = Math.Round(pos, 1); r["dur"] = Math.Round(dur, 1);
+        r["canPrev"] = canPrev; r["canNext"] = canNext; r["canToggle"] = canToggle;
+
+        if (have != key)
+        {
+            if (artKey != key) { artKey = key; artB64 = ""; artType = ""; artTries = 0; }
+            IRandomAccessStreamReference th = null;
+            try { th = p.Thumbnail; } catch { }
+            if (artB64.Length == 0 && th != null && artTries < 8)
+            {
+                artTries++;
+                try
+                {
+                    IRandomAccessStreamWithContentType st = W(th.OpenReadAsync(), 3000);
+                    string type = "";
+                    try { type = st.ContentType ?? ""; } catch { }
+                    using (Stream ns = WindowsRuntimeStreamExtensions.AsStreamForRead(st))
+                    using (MemoryStream ms = new MemoryStream())
+                    {
+                        ns.CopyTo(ms);
+                        artB64 = Convert.ToBase64String(ms.ToArray());
+                    }
+                    artType = type;
+                }
+                catch (Exception e) { r["artErr"] = e.Message; }
+            }
+            r["art"] = artB64; r["artType"] = artType;
+        }
+        return r;
+    }
+
+    public static bool Cmd(string cmd)
+    {
+        GlobalSystemMediaTransportControlsSession s;
+        try { s = Pick(); }
+        catch { mgr = null; throw; }
+        if (s == null) return false;
+        IAsyncOperation<bool> op = null;
+        if (cmd == "toggle") op = s.TryTogglePlayPauseAsync();
+        else if (cmd == "next") op = s.TrySkipNextAsync();
+        else if (cmd == "prev") op = s.TrySkipPreviousAsync();
+        if (op == null) return false;
+        return W(op, 3000);
+    }
+}
+'@
+$script:mediaCs = $null   # $null: jeszcze nie probowano, $true: modul dziala, $false: nie dalo sie skompilowac
 $script:media = $null; $script:mediaErr = $null; $script:mediaErrAt = [DateTime]::MinValue; $script:asTaskOp = $null
 $script:art = @{ key = $null; b64 = ''; type = ''; tries = 0 }
+function Get-ErrText($er) {
+  # najglebszy wyjatek mowi najwiecej; dokladamy kod bledu Windows
+  $e = $er; if ($er -is [System.Management.Automation.ErrorRecord]) { $e = $er.Exception }
+  while ($e.InnerException) { $e = $e.InnerException }
+  $t = [string]$e.Message
+  try { if ($e.HResult -and $e.HResult -ne -2146233088) { $t += (' [0x{0:X8}]' -f $e.HResult) } } catch {}
+  return $t
+}
+function Get-FacadePath([string]$name) {
+  $p = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) ($name + '.dll')
+  if (Test-Path $p) { return $p }
+  try { $a = [Reflection.Assembly]::Load($name + ', Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a'); if ($a -and $a.Location) { return $a.Location } } catch {}
+  return $null
+}
+function Init-MediaCs {
+  if ($null -ne $script:mediaCs) { return [bool]$script:mediaCs }
+  $script:mediaCs = $false
+  try {
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime
+    $base = New-Object 'System.Collections.Generic.List[string]'
+    $base.Add([System.WindowsRuntimeSystemExtensions].Assembly.Location)
+    foreach ($n in 'System.Runtime', 'System.Threading.Tasks', 'System.IO', 'System.Runtime.InteropServices.WindowsRuntime', 'System.ObjectModel') {
+      $p = Get-FacadePath $n; if ($p -and -not $base.Contains($p)) { $base.Add($p) }
+    }
+    $wm = Join-Path $env:windir 'System32\WinMetadata'
+    $few = @('Windows.Foundation', 'Windows.Media', 'Windows.Storage') | ForEach-Object { Join-Path $wm ($_ + '.winmd') } | Where-Object { Test-Path $_ }
+    $all = @(Get-ChildItem -Path $wm -Filter '*.winmd' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+    $tries = @(@($few), $all)
+    $last = ''
+    foreach ($set in $tries) {
+      if (-not $set -or @($set).Count -eq 0) { continue }
+      $refs = @($base) + @($set)
+      try {
+        Add-Type -TypeDefinition $rlMediaCs -Language CSharp -ReferencedAssemblies $refs -IgnoreWarnings -ErrorAction Stop
+        $script:mediaCs = $true
+        Log ('media: modul C# gotowy (' + @($set).Count + ' plikow metadanych)')
+        break
+      } catch { $last = Get-ErrText $_ }
+      if ('RLMedia' -as [type]) { $script:mediaCs = $true; break }
+    }
+    if (-not $script:mediaCs) { Log ('media C#: nie skompilowal sie, zostaje PowerShell: ' + $last) }
+  } catch { Log ('media C#: ' + (Get-ErrText $_)) }
+  return [bool]$script:mediaCs
+}
 function Get-WinRtType([string]$name, [string]$winmd) {
   # najpierw zapis z nawiasami, tak jak w PowerShell 5.1 laduje sie typy Windows Runtime
   $t = $null
@@ -293,10 +487,10 @@ function Init-Media {
     $script:media = Await-WinRT ($script:tMgr::RequestAsync()) $script:tMgr 10000
     if (-not $script:media) { throw 'RequestAsync nie zwrócił menedżera multimediów' }
     $script:mediaErr = $null
-    Log ('media: ok, PowerShell ' + $PSVersionTable.PSVersion + ', watek ' + [Threading.Thread]::CurrentThread.GetApartmentState())
+    Log ('media: ok (PowerShell), PowerShell ' + $PSVersionTable.PSVersion + ', watek ' + [Threading.Thread]::CurrentThread.GetApartmentState())
   } catch {
     $script:media = $null
-    $script:mediaErr = $_.Exception.Message; $script:mediaErrAt = [DateTime]::Now
+    $script:mediaErr = Get-ErrText $_; $script:mediaErrAt = [DateTime]::Now
     Log ("media: " + $script:mediaErr)
   }
 }
@@ -333,47 +527,67 @@ function Read-Art($thumb) {
   return @{ b64 = [Convert]::ToBase64String($bytes); type = $type }
 }
 function Get-Media([string]$have) {
+  if (Init-MediaCs) {
+    try { return [RLMedia]::Get($have) }
+    catch { $m = Get-ErrText $_; Log ('media C#: ' + $m); return @{ ok = $false; error = ('Windows zgłosił błąd: ' + $m) } }
+  }
   Init-Media
   if (-not $script:media) { return @{ ok = $false; error = ('Windows nie udostępnił sterowania multimediami: ' + $script:mediaErr) } }
   try {
     $s = Get-MediaSession
     if (-not $s) { return @{ ok = $true; has = $false } }
     $p = Await-WinRT ($s.TryGetMediaPropertiesAsync()) $script:tProps
-  } catch { Log ("media sesja: " + $_.Exception.Message); return @{ ok = $false; error = ('Nie odczytałem utworu: ' + $_.Exception.Message) } }
-  $pb = $s.GetPlaybackInfo(); $tl = $s.GetTimelineProperties(); $c = $pb.Controls
-  $status = [string]$pb.PlaybackStatus
-  $key = [string]$p.Title + '|' + [string]$p.Artist + '|' + [string]$p.AlbumTitle
-  $pos = $tl.Position.TotalSeconds; $dur = ($tl.EndTime - $tl.StartTime).TotalSeconds
-  if ($status -eq 'Playing') {
-    $age = ([DateTimeOffset]::Now - $tl.LastUpdatedTime).TotalSeconds
-    $rate = 1.0; if ($pb.PlaybackRate) { $rate = [double]$pb.PlaybackRate }
-    if ($age -gt 0 -and $age -lt 3600) { $pos += $age * $rate }
-  }
-  $r = @{ ok = $true; has = $true; key = $key; title = [string]$p.Title; artist = [string]$p.Artist; album = [string]$p.AlbumTitle
-          status = $status; app = [string]$s.SourceAppUserModelId; pos = [Math]::Round([Math]::Max(0, $pos), 1); dur = [Math]::Round([Math]::Max(0, $dur), 1)
-          canPrev = [bool]$c.IsPreviousEnabled; canNext = [bool]$c.IsNextEnabled
-          canToggle = [bool]($c.IsPlayPauseToggleEnabled -or $c.IsPlayEnabled -or $c.IsPauseEnabled) }
+  } catch { $m = Get-ErrText $_; Log ("media sesja: " + $m); return @{ ok = $false; error = ('Nie odczytałem utworu: ' + $m) } }
+  # kazdy kawalek osobno: jak Windows nie poda czasu albo przyciskow, i tak pokazujemy utwor
+  $title = ''; $artist = ''; $album = ''
+  try { $title = [string]$p.Title; $artist = [string]$p.Artist; $album = [string]$p.AlbumTitle } catch { Log ('media tytul: ' + (Get-ErrText $_)) }
+  $app = ''; try { $app = [string]$s.SourceAppUserModelId } catch {}
+  $pb = $null; $status = 'Unknown'
+  try { $pb = $s.GetPlaybackInfo(); $status = [string]$pb.PlaybackStatus } catch { Log ('media stan: ' + (Get-ErrText $_)) }
+  $canPrev = $true; $canNext = $true; $canToggle = $true
+  try { $c = $pb.Controls; $canPrev = [bool]$c.IsPreviousEnabled; $canNext = [bool]$c.IsNextEnabled; $canToggle = [bool]($c.IsPlayPauseToggleEnabled -or $c.IsPlayEnabled -or $c.IsPauseEnabled) } catch {}
+  $pos = 0.0; $dur = 0.0
+  try {
+    $tl = $s.GetTimelineProperties()
+    $pos = $tl.Position.TotalSeconds; $dur = ($tl.EndTime - $tl.StartTime).TotalSeconds
+    if ($status -eq 'Playing') {
+      $age = ([DateTimeOffset]::Now - $tl.LastUpdatedTime).TotalSeconds
+      $rate = 1.0; try { if ($pb.PlaybackRate) { $rate = [double]$pb.PlaybackRate } } catch {}
+      if ($age -gt 0 -and $age -lt 3600) { $pos += $age * $rate }
+    }
+  } catch { Log ('media czas: ' + (Get-ErrText $_)) }
+  if ($dur -gt 0 -and $pos -gt $dur) { $pos = $dur }
+  $key = $title + '|' + $artist + '|' + $album
+  $r = @{ ok = $true; has = $true; key = $key; title = $title; artist = $artist; album = $album
+          status = $status; app = $app; pos = [Math]::Round([Math]::Max(0, $pos), 1); dur = [Math]::Round([Math]::Max(0, $dur), 1)
+          canPrev = $canPrev; canNext = $canNext; canToggle = $canToggle }
   if ($have -ne $key) {
     if ($script:art.key -ne $key) { $script:art = @{ key = $key; b64 = ''; type = ''; tries = 0 } }
-    if (-not $script:art.b64 -and $p.Thumbnail -and $script:tStream -and $script:art.tries -lt 8) {
+    $th = $null; try { $th = $p.Thumbnail } catch {}
+    if (-not $script:art.b64 -and $th -and $script:tStream -and $script:art.tries -lt 8) {
       $script:art.tries++
-      try { $a = Read-Art $p.Thumbnail; $script:art.b64 = $a.b64; $script:art.type = $a.type } catch { Log ("art: " + $_.Exception.Message) }
+      try { $a = Read-Art $th; $script:art.b64 = $a.b64; $script:art.type = $a.type } catch { Log ("art: " + (Get-ErrText $_)) }
     }
     $r.art = $script:art.b64; $r.artType = $script:art.type
   }
   return $r
 }
 function Invoke-MediaCmd([string]$cmd) {
+  if (Init-MediaCs) {
+    try { return [bool][RLMedia]::Cmd($cmd) } catch { Log ('media C# polecenie: ' + (Get-ErrText $_)); return $false }
+  }
   Init-Media
   if (-not $script:media) { return $false }
-  $s = Get-MediaSession
-  if (-not $s) { return $false }
-  $op = $null
-  if ($cmd -eq 'toggle') { $op = $s.TryTogglePlayPauseAsync() }
-  elseif ($cmd -eq 'next') { $op = $s.TrySkipNextAsync() }
-  elseif ($cmd -eq 'prev') { $op = $s.TrySkipPreviousAsync() }
-  if (-not $op) { return $false }
-  return [bool](Await-WinRT $op ([bool]))
+  try {
+    $s = Get-MediaSession
+    if (-not $s) { return $false }
+    $op = $null
+    if ($cmd -eq 'toggle') { $op = $s.TryTogglePlayPauseAsync() }
+    elseif ($cmd -eq 'next') { $op = $s.TrySkipNextAsync() }
+    elseif ($cmd -eq 'prev') { $op = $s.TrySkipPreviousAsync() }
+    if (-not $op) { return $false }
+    return [bool](Await-WinRT $op ([bool]))
+  } catch { Log ('media polecenie: ' + (Get-ErrText $_)); return $false }
 }
 
 $startupLnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'Roblox Live.lnk'
@@ -454,8 +668,9 @@ function Handle($ctx) {
         SendJson $ctx $sb.ToString()
       }
     }
-    '/media' { $mr = $null; try { $mr = Get-Media ([string]$req.QueryString['have']) } catch { Log ("media: " + $_.Exception.Message); $mr = @{ ok = $false; error = $_.Exception.Message } }; SendJson $ctx $mr }
-    '/media/cmd' { SendJson $ctx @{ ok = (Invoke-MediaCmd ([string]$body.cmd)) } }
+    '/media' { $mr = $null; try { $mr = Get-Media ([string]$req.QueryString['have']) } catch { $m = Get-ErrText $_; Log ("media: " + $m + ' (linia ' + $_.InvocationInfo.ScriptLineNumber + ')'); $mr = @{ ok = $false; error = $m } }; SendJson $ctx $mr }
+    '/media/cmd' { $ok = $false; try { $ok = Invoke-MediaCmd ([string]$body.cmd) } catch { Log ('media polecenie: ' + (Get-ErrText $_)) }; SendJson $ctx @{ ok = [bool]$ok } }
+    '/log' { $t = [string]$body.msg; if ($t.Length -gt 800) { $t = $t.Substring(0, 800) }; Log ('strona: ' + $t); SendJson $ctx @{ ok = $true } }
     '/state'  { SendJson $ctx @{ autostart = (Test-Path $startupLnk); host = $(if ($script:form) { 'wv2' } else { 'edge' }) } }
     '/window' { Set-Pin ([bool]$body.top); SendJson $ctx @{ ok = $true } }
     '/autostart' {
