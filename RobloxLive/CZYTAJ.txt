@@ -1,4 +1,4 @@
-﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.6.2)
+﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.6.3)
 
 Uruchomienie:
 1. Zamknij poprzednią wersję widgetu, jeśli jest otwarta.
@@ -10,7 +10,11 @@ Obsługa:
 - Przesuwanie: złap za górny pasek z nazwą gry.
 - Zmiana rozmiaru okna: ciągnij za krawędź albo prawy dolny róg. Wąskie okno ma 2 kolumny kafelków, szerokie 4.
 - Pinezka: widget zawsze na wierzchu. Kliknij jeszcze raz, żeby odpiąć.
-- Kreska = minimalizuj (wraca z paska zadań), X = zamknij.
+- Widget nie ma przycisku na pasku zadań. Jego ikona jest przy zegarze (obok Wi-Fi i głośności).
+  Kliknięcie ikony chowa albo pokazuje widget, prawy przycisk otwiera menu (wyspa, ustawienia, aktualizacje, zamknij).
+  Jeśli ikony nie widać, jest pod strzałką ^ obok zegara; możesz ją stamtąd przeciągnąć na pasek.
+- Kreska = schowaj (ikona zostaje przy zegarze), X = zamknij.
+- Okno PowerShella już się nie pokazuje: program działa w tle.
 - Odświeżenie: kliknij dolny pasek z godziną albo F5.
 - Kafelek z muzyką pokazuje, co teraz gra (Spotify, YouTube w przeglądarce i inne odtwarzacze), z okładką
   i przyciskami poprzedni, pauza, następny. Działa przez sterowanie multimediami Windows, bez logowania.

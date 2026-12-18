@@ -2,9 +2,25 @@
 # Uruchamia maly serwer tylko na tym komputerze (localhost), ktory pobiera dane z Roblox,
 # i pokazuje widget w oknie bez ramki (WebView2, wbudowany w Windows 11).
 # Ustawienia: %APPDATA%\RobloxLive\config.json   Log: %APPDATA%\RobloxLive\log.txt
+param([switch]$Bg)
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
+
+# Bez okna konsoli: jesli Windows otworzyl nam okno (np. Terminal), uruchamiamy sie jeszcze raz
+# jako proces bez konsoli i zamykamy ten. Gdyby sie nie udalo, dzialamy dalej jak dawniej.
+function Start-NoWindow([string]$exe, [string]$argLine, [string]$dir) {
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = $exe; $psi.Arguments = $argLine; $psi.WorkingDirectory = $dir
+  $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+  [void][System.Diagnostics.Process]::Start($psi)
+}
+if (-not $Bg) {
+  try {
+    Start-NoWindow (Join-Path $PSHOME 'powershell.exe') ('-NoProfile -ExecutionPolicy Bypass -File "' + $MyInvocation.MyCommand.Path + '" -Bg') $root
+    exit
+  } catch {}
+}
 $data = Join-Path $env:APPDATA 'RobloxLive'
 New-Item -ItemType Directory -Force -Path $data | Out-Null
 $cfgPath  = Join-Path $data 'config.json'
@@ -68,10 +84,13 @@ if (Test-Path $lockPath) {
     $c = New-Object System.Net.Http.HttpClient
     $c.Timeout = [TimeSpan]::FromSeconds(2)
     $c.DefaultRequestHeaders.Add('X-Token', $lock.token)
-    $r = $c.GetAsync("http://localhost:$($lock.port)/ping").GetAwaiter().GetResult()
+    $r = $c.GetAsync("http://localhost:$($lock.port)/show").GetAwaiter().GetResult()
+    if ($r.IsSuccessStatusCode) { exit }
+    $r = $c.GetAsync("http://localhost:$($lock.port)/ping").GetAwaiter().GetResult()   # starsza wersja bez /show
     if ($r.IsSuccessStatusCode) {
       $h = [RLWin]::Find($TitlePrefix)
-      if ($h -ne [IntPtr]::Zero) { [void][RLWin]::ShowWindow($h, 9); [void][RLWin]::SetForegroundWindow($h); exit }
+      if ($h -ne [IntPtr]::Zero) { [void][RLWin]::ShowWindow($h, 9); [void][RLWin]::SetForegroundWindow($h) }
+      exit
     }
   } catch {}
 }
@@ -95,7 +114,7 @@ Log "start port=$port"
 
 $http = New-Object System.Net.Http.HttpClient
 $http.Timeout = [TimeSpan]::FromSeconds(25)
-$AppVersion = '1.6.2'
+$AppVersion = '1.6.3'
 $http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
 $allowedHosts = @('apis.roblox.com', 'games.roblox.com', 'thumbnails.roblox.com')
 $script:pending = New-Object System.Collections.ArrayList
@@ -215,7 +234,13 @@ try {
   else { Copy-Item -Path (Join-Path $bak '*') -Destination $Dst -Recurse -Force; L 'nie udalo sie, przywrocono poprzednia wersje' }
 } catch { L $_.Exception.Message }
 try { Get-ChildItem -Path $Dst -Recurse -File | Unblock-File } catch {}
-Start-Process -FilePath (Join-Path $Dst 'Roblox Live.cmd') -WorkingDirectory $Dst
+try {
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = Join-Path $PSHOME 'powershell.exe'
+  $psi.Arguments = '-NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $Dst 'RobloxLive.ps1') + '" -Bg'
+  $psi.WorkingDirectory = $Dst; $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+  [void][System.Diagnostics.Process]::Start($psi)
+} catch { Start-Process -FilePath (Join-Path $Dst 'Roblox Live.cmd') -WorkingDirectory $Dst }
 '@
 function Finish-UpdateDownload {
   $t = $script:updTask; $script:updTask = $null
@@ -238,7 +263,7 @@ function Finish-UpdateDownload {
     [IO.File]::WriteAllText($up, $updaterScript, (New-Object Text.UTF8Encoding($true)))
     $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $argLine = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $up + '" -WaitPid ' + $PID + ' -Src "' + $src + '" -Dst "' + $root.TrimEnd('\') + '" -Log "' + $logPath + '"'
-    Start-Process -FilePath $ps -ArgumentList $argLine -WindowStyle Hidden
+    try { Start-NoWindow $ps $argLine $dir } catch { Start-Process -FilePath $ps -ArgumentList $argLine -WindowStyle Hidden }
     Log ("update: " + $script:updInfo.version + " gotowa, restart")
     $script:upd = @{ state = 'restarting'; error = '' }
     $script:quitAt = (Get-Date).AddMilliseconds(1800)
@@ -717,7 +742,7 @@ function Init-MediaCs {
   } catch { Log ('media C#: ' + (Get-ErrText $_)) }
   return [bool]$script:mediaCs
 }
-$script:mediaCsR = $null; $script:failA = 0; $script:failR = 0; $script:preferR = $false
+$script:mediaCsR = $null; $script:failA = 0; $script:failR = 0; $script:preferR = $false; $script:mediaN = 0; $script:bothUnk = 0
 function Init-MediaCsR {
   # wersja bez metadanych Windows przy kompilacji, wiec kompiluje sie zawsze tak samo
   if ($null -ne $script:mediaCsR) { return [bool]$script:mediaCsR }
@@ -813,14 +838,17 @@ function Read-Art($thumb) {
 function Get-Media([string]$have) {
   # kolejno: modul C# z metadanymi, modul C# z refleksja, PowerShell.
   # Modul, ktory 3 razy z rzedu rzuci bledem, wypada; ten, ktory podaje stan odtwarzania, ma pierwszenstwo.
-  $r = $null; $errs = @()
+  $r = $null; $errs = @(); $ran = 0; $script:mediaN++
   $order = @('A', 'R'); if ($script:preferR) { $order = @('R', 'A') }
   foreach ($k in $order) {
     if ($r -and [string]$r.status -ne 'Unknown') { break }
+    # oba moduly i tak nie znaja stanu: drugi pytamy tylko co 12. raz, zeby nie robic podwojnej pracy
+    if ($r -and $script:bothUnk -ge 3 -and ($script:mediaN % 12) -ne 0) { break }
     $use = if ($k -eq 'A') { (Init-MediaCs) -and $script:failA -lt 3 } else { (Init-MediaCsR) -and $script:failR -lt 3 }
     if (-not $use) { continue }
     try {
       $x = if ($k -eq 'A') { [RLMedia]::Get($have) } else { [RLMediaR]::Get($have) }
+      $ran++
       if ($k -eq 'A') { $script:failA = 0 } else { $script:failR = 0 }
       if (-not $r -or ($x.has -and [string]$x.status -ne 'Unknown')) {
         $r = $x
@@ -832,6 +860,7 @@ function Get-Media([string]$have) {
     }
   }
   foreach ($e in $errs) { Log-Once ('media ' + $e) }
+  if ($r -and $r.has -and [string]$r.status -ne 'Unknown') { $script:bothUnk = 0 } elseif ($ran -ge 2 -and $r -and $r.has) { $script:bothUnk++ }
   if ($r) { Note-Media $r; return $r }
   Init-Media
   if (-not $script:media) {
@@ -912,8 +941,11 @@ $startupLnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'Roblox Live.l
 function New-Shortcut([string]$path) {
   $ws = New-Object -ComObject WScript.Shell
   $s = $ws.CreateShortcut($path)
-  $s.TargetPath = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-  $s.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $root 'RobloxLive.ps1') + '"'
+  $psx = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+  $conh = Join-Path $env:SystemRoot 'System32\conhost.exe'
+  $a = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $root 'RobloxLive.ps1') + '"'
+  if (Test-Path $conh) { $s.TargetPath = $conh; $s.Arguments = '--headless "' + $psx + '" ' + $a }
+  else { $s.TargetPath = $psx; $s.Arguments = $a }
   $s.WorkingDirectory = $root
   $s.WindowStyle = 7
   $ico = Join-Path $root 'RobloxLive.ico'
@@ -943,6 +975,11 @@ function Handle($ctx) {
   }
   switch ($path) {
     '/ping'   { SendJson $ctx @{ ok = $true } }
+    '/show'   {
+      if ($script:form) { Show-Widget }
+      else { $h = [RLWin]::Find($TitlePrefix); if ($h -ne [IntPtr]::Zero) { [void][RLWin]::ShowWindow($h, 9); [void][RLWin]::SetForegroundWindow($h) } }
+      SendJson $ctx @{ ok = $true }
+    }
     '/update/check' { Start-UpdateCheck $ctx ([string]$req.QueryString['force'] -eq '1') }
     '/update/state' { SendJson $ctx (Get-UpdateState) }
     '/update/apply' { Start-UpdateApply $ctx }
@@ -1062,6 +1099,7 @@ function Start-WinAnim([System.Drawing.Rectangle]$to, [int]$r0, [int]$r1, [int]$
     return
   }
   $script:anim = @{ from = $script:form.Bounds; to = $to; r0 = $r0; r1 = $r1; t0 = [DateTime]::Now; ms = $ms; done = $done }
+  if ($script:timer) { $script:timer.Interval = 15 }
 }
 function Step-WinAnim {
   $a = $script:anim; if (-not $a) { return }
@@ -1112,6 +1150,61 @@ function Finish-IslandExit {
   Save-Window
 }
 
+# ---------- ikona przy zegarze (zamiast przycisku na pasku zadan) ----------
+function Set-PageAwake([bool]$on) {
+  try { if ($script:wv.Visible -ne $on) { $script:wv.Visible = $on } } catch {}
+  try { $script:wv.CoreWebView2.MemoryUsageTargetLevel = $(if ($on) { 'Normal' } else { 'Low' }) } catch {}
+}
+function Show-Widget {
+  $f = $script:form; if (-not $f) { return }
+  if (-not $f.Visible) { $f.Show() }
+  if ($f.WindowState -eq 'Minimized') { $f.WindowState = 'Normal' }
+  Set-PageAwake $true
+  try { $f.Activate() } catch {}
+}
+function Hide-Widget {
+  $f = $script:form; if (-not $f) { return }
+  Set-PageAwake $false
+  $f.Hide()
+  $flag = Join-Path $data 'tray-hint.txt'
+  if ($script:tray -and -not (Test-Path $flag)) {
+    try {
+      $script:tray.ShowBalloonTip(6000, 'Roblox Live', 'Widget działa dalej. Kliknij tę ikonę przy zegarze, żeby go pokazać.', [System.Windows.Forms.ToolTipIcon]::None)
+      Set-Content -Path $flag -Value 'ok'
+    } catch {}
+  }
+}
+function Send-Page([string]$what) {
+  try { $script:wv.CoreWebView2.PostWebMessageAsJson((@{ tray = $what } | ConvertTo-Json -Compress)) } catch {}
+}
+function New-Tray {
+  $ni = New-Object System.Windows.Forms.NotifyIcon
+  $ico = Join-Path $root 'RobloxLive.ico'
+  try { $ni.Icon = New-Object System.Drawing.Icon($ico, [System.Windows.Forms.SystemInformation]::SmallIconSize) } catch { $ni.Icon = $script:form.Icon }
+  $ni.Text = 'Roblox Live'
+  $menu = New-Object System.Windows.Forms.ContextMenuStrip
+  $miShow = $menu.Items.Add('Schowaj widget')
+  $miIsl  = $menu.Items.Add('Tryb wyspy')
+  $miSet  = $menu.Items.Add('Ustawienia')
+  $miUpd  = $menu.Items.Add('Sprawdź aktualizacje')
+  [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
+  $miQuit = $menu.Items.Add('Zamknij Roblox Live')
+  $script:trayItems = @{ show = $miShow; isl = $miIsl }
+  $menu.add_Opening({
+    $script:trayItems.show.Text = $(if ($script:form.Visible) { 'Schowaj widget' } else { 'Pokaż widget' })
+    $script:trayItems.isl.Text = $(if ($script:isl) { 'Zwykły widget' } else { 'Tryb wyspy' })
+  })
+  $miShow.add_Click({ if ($script:form.Visible) { Hide-Widget } else { Show-Widget } })
+  $miIsl.add_Click({ Show-Widget; Send-Page 'island' })
+  $miSet.add_Click({ Show-Widget; Send-Page 'settings' })
+  $miUpd.add_Click({ Show-Widget; Send-Page 'update' })
+  $miQuit.add_Click({ $script:form.Close() })
+  $ni.ContextMenuStrip = $menu
+  $ni.add_MouseClick({ param($s, $e) if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) { if ($script:form.Visible -and $script:form.WindowState -ne 'Minimized') { Hide-Widget } else { Show-Widget } } })
+  $ni.Visible = $true
+  $script:tray = $ni
+}
+
 function Start-WebView2Window {
   $arch = [string][System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture
   $sub = switch ($arch) { 'Arm64' { 'win-arm64' } 'X86' { 'win-x86' } default { 'win-x64' } }
@@ -1128,6 +1221,7 @@ function Start-WebView2Window {
   $form = New-Object System.Windows.Forms.Form
   $form.Text = 'Roblox Live'
   $form.FormBorderStyle = 'None'
+  $form.ShowInTaskbar = $false
   $form.StartPosition = 'Manual'
   $form.BackColor = [System.Drawing.Color]::FromArgb(11, 12, 18)
   $form.MinimumSize = New-Object System.Drawing.Size([int](260 * $scale), [int](200 * $scale))
@@ -1190,7 +1284,7 @@ function Start-WebView2Window {
         }
         'end'   { Save-Window }
         'pin'   { Set-Pin ([bool]$m.on); $script:wv.CoreWebView2.PostWebMessageAsJson((@{ pinned = $f.TopMost } | ConvertTo-Json -Compress)) }
-        'min'   { $f.WindowState = 'Minimized' }
+        'min'   { Hide-Widget }
         'island' { Set-Island $m }
         'close' { $f.Close() }
       }
@@ -1203,23 +1297,37 @@ function Start-WebView2Window {
     $style = [RLWin]::GetWindowLong($hw, -16)
     [void][RLWin]::SetWindowLong($hw, -16, ($style -bor 0x00020000 -bor 0x00080000)) # minimalizacja z paska zadan
   })
-  $form.add_Shown({ [void]$script:wv.EnsureCoreWebView2Async($null) })
-  $form.add_FormClosing({ Save-Window })
+  $form.add_Shown({ [void]$script:wv.EnsureCoreWebView2Async($null); try { New-Tray } catch { Log ("tray: " + $_.Exception.Message); $script:form.ShowInTaskbar = $true } })
+  $form.add_FormClosing({ Save-Window; try { if ($script:tray) { $script:tray.Visible = $false; $script:tray.Dispose(); $script:tray = $null } } catch {} })
   $form.add_LocationChanged({ $script:dirty = Get-Date })
   $form.add_SizeChanged({ $script:dirty = Get-Date })
+  # zminimalizowane okno: strona przestaje sie rysowac i oddaje pamiec
+  $form.add_Resize({
+    try {
+      if ($script:form.Visible) { Set-PageAwake ($script:form.WindowState -ne 'Minimized') }
+    } catch {}
+  })
   $script:dirty = $null
 
   $timer = New-Object System.Windows.Forms.Timer
   $timer.Interval = 15
+  $script:timer = $timer
   $timer.add_Tick({
     try { Step-WinAnim } catch { Log ("anim: " + $_.Exception.Message); $script:anim = $null }
     try { Pump-Server } catch { Log ("pump: " + $_.Exception.Message) }
-    if ($script:dirty -and ((Get-Date) - $script:dirty).TotalSeconds -gt 1) { $script:dirty = $null; Save-Window }
-    if ($script:quitAt -and (Get-Date) -gt $script:quitAt) { $script:quitAt = $null; $script:form.Close() }
+    $now = Get-Date
+    if ($script:dirty -and ($now - $script:dirty).TotalSeconds -gt 1) { $script:dirty = $null; Save-Window }
+    if ($script:quitAt -and $now -gt $script:quitAt) { $script:quitAt = $null; $script:form.Close() }
+    # szybko tylko wtedy, gdy cos sie dzieje (animacja, zapytania strony); w spoczynku rzadziej
+    $want = 60
+    if ($script:anim -or ($now - $script:lastReq).TotalMilliseconds -lt 1500) { $want = 15 }
+    elseif (-not $script:form.Visible -or $script:form.WindowState -eq 'Minimized') { $want = 150 }
+    if ($script:timer.Interval -ne $want) { $script:timer.Interval = $want }
   })
   $timer.Start()
   $script:wvFailed = $false
-  [System.Windows.Forms.Application]::Run($form)
+  try { [System.Windows.Forms.Application]::Run($form) }
+  finally { try { if ($script:tray) { $script:tray.Visible = $false; $script:tray.Dispose() } } catch {} }
   $timer.Stop()
   if ($script:wvFailed) { throw 'WebView2 nie wystartowal' }
 }

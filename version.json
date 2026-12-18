@@ -1,6 +1,6 @@
 {
-  "version": "1.6.2",
+  "version": "1.6.3",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "c965c6f1ed4487fa4a5317a8bd5bef8c1f37be4c299e22afc658f9aa92a02f67",
-  "notes": "Przyciski muzyki działają też klawiszami multimedialnymi, lepszy odczyt okładki, czas utworu co sekundę, wyspa na środku u góry z wykonawcą."
+  "sha256": "5e8f37b37247b42d26acdfb22245f41ffb0a0dee270793804175a6e9164387a9",
+  "notes": "Lżejsza aplikacja (rzadsze pytanie o muzykę, bez animacji w tle), ikona przy zegarze zamiast paska zadań, bez okna PowerShella, szklana wyspa, mniejsze ustawienia, prostszy wygląd."
 }
