@@ -90,7 +90,7 @@ Log "start port=$port"
 
 $http = New-Object System.Net.Http.HttpClient
 $http.Timeout = [TimeSpan]::FromSeconds(25)
-$http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/1.1')
+$http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/1.2')
 $allowedHosts = @('apis.roblox.com', 'games.roblox.com', 'thumbnails.roblox.com')
 $script:pending = New-Object System.Collections.ArrayList
 $script:ctxTask = $listener.GetContextAsync()
@@ -145,6 +145,20 @@ function Finish-Proxy($p) {
   SendJson $p.ctx @{ status = [int]$resp.StatusCode; text = [Text.Encoding]::UTF8.GetString($bytes) }
 }
 
+$histDir = Join-Path $data 'history'
+New-Item -ItemType Directory -Force -Path $histDir | Out-Null
+$script:pruned = @{}
+function Prune-History([string]$file) {
+  # trzymamy 35 dni historii, starsze wiersze usuwamy
+  try {
+    if (-not (Test-Path $file)) { return }
+    $cut = [int64]([DateTimeOffset]::UtcNow.AddDays(-35).ToUnixTimeMilliseconds())
+    $all = [IO.File]::ReadAllLines($file)
+    $keep = @($all | Where-Object { $t = 0L; [int64]::TryParse(($_.Split(',')[0]), [ref]$t) -and $t -ge $cut })
+    if ($keep.Count -lt $all.Count) { [IO.File]::WriteAllText($file, (($keep -join "`n") + "`n")) }
+  } catch { Log ("prune: " + $_.Exception.Message) }
+}
+
 $startupLnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'Roblox Live.lnk'
 function New-Shortcut([string]$path) {
   $ws = New-Object -ComObject WScript.Shell
@@ -187,6 +201,36 @@ function Handle($ctx) {
       } else {
         $c = if (Test-Path $cfgPath) { Get-Content $cfgPath -Raw -Encoding UTF8 } else { '{}' }
         SendJson $ctx ([string]$c)
+      }
+    }
+    '/history' {
+      $u = if ($req.HttpMethod -eq 'POST') { [string]$body.u } else { [string]$req.QueryString['u'] }
+      if ($u -notmatch '^\d{1,20}$') { SendJson $ctx @{ error = 'bad universe' } 400; return }
+      $file = Join-Path $histDir "$u.csv"
+      if ($req.HttpMethod -eq 'POST') {
+        $lines = foreach ($r in @($body.rows)) {
+          (@($r) | Select-Object -First 6 | ForEach-Object { if ($null -eq $_) { '' } else { [string][int64]$_ } }) -join ','
+        }
+        if ($lines) { [IO.File]::AppendAllText($file, (($lines -join "`n") + "`n")) }
+        if (-not $script:pruned.ContainsKey($u)) { $script:pruned[$u] = $true; Prune-History $file }
+        SendJson $ctx @{ ok = $true }
+      } else {
+        $since = 0L; [void][int64]::TryParse([string]$req.QueryString['since'], [ref]$since)
+        $sb = New-Object Text.StringBuilder
+        [void]$sb.Append('{"rows":[')
+        $first = $true
+        if (Test-Path $file) {
+          foreach ($line in [IO.File]::ReadAllLines($file)) {
+            $c = $line.Split(',')
+            if ($c.Length -lt 2) { continue }
+            $t = 0L; if (-not [int64]::TryParse($c[0], [ref]$t) -or $t -lt $since) { continue }
+            $vals = foreach ($x in $c) { if ($x -match '^-?\d+$') { $x } else { 'null' } }
+            if (-not $first) { [void]$sb.Append(',') }
+            [void]$sb.Append('[' + ($vals -join ',') + ']'); $first = $false
+          }
+        }
+        [void]$sb.Append(']}')
+        SendJson $ctx $sb.ToString()
       }
     }
     '/state'  { SendJson $ctx @{ autostart = (Test-Path $startupLnk); host = $(if ($script:form) { 'wv2' } else { 'edge' }) } }

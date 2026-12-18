@@ -154,10 +154,57 @@ footer:hover{color:var(--mute)}
 }
 @media (min-width:900px){ .app{padding:16px 20px} }
 /* small: only what matters */
-@media (max-width:340px){ .thumb{width:36px;height:36px;border-radius:11px} .ttl b{font-size:14.5px} .ttl span{font-size:12px} .ib{width:30px;height:30px} .tile b{font-size:19px} }
-@media (max-height:470px),(max-width:290px){ #spark,#anaH,#anaOff,#ana,#anaErr,footer{display:none!important} .hero{padding:12px 16px} }
-@media (max-height:330px){ #tiles{display:none} .ttl span{display:none} }
-@media (max-height:230px){ #hero .sub{display:none} .big{margin:2px 0 0} }
+/* changes, hourly chart */
+.bigrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chg{display:block;font-size:12px;font-weight:600;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}
+.chg:empty{display:none}
+.chg.up{color:#4ade80}.chg.dn{color:#ff8a80}.chg.eq{color:var(--faint)}
+.chg.pill2{font-size:13px;padding:3px 9px;border-radius:99px;margin:0;background:rgba(255,255,255,.08)}
+.chg.pill2.up{background:rgba(74,222,128,.15)}.chg.pill2.dn{background:rgba(255,138,128,.15)}
+.hourly{padding:12px 14px 10px;border-radius:22px}
+.hourly .ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:var(--mute);white-space:nowrap}
+.hourly .ch b{color:var(--ink);font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#hrs{width:100%;height:84px;display:block;margin-top:6px;overflow:visible}
+#hrSrc{font-size:11.5px;color:var(--faint);margin-top:4px}
+#hrSrc:empty{display:none}
+/* small window: denser, so more fits */
+@media (max-width:439px){
+  .app{padding:8px 9px;gap:7px}
+  #main,#ana{gap:7px}
+  header{gap:6px;padding:2px 2px 0}
+  .thumb{width:34px;height:34px;border-radius:10px}
+  .ttl b{font-size:14px}
+  .ttl span{font-size:11.5px}
+  .ib{width:28px;height:28px}
+  .ib svg{width:14px;height:14px}
+  .ib.sm{width:26px;height:26px}
+  .wc{gap:4px;margin-left:0}
+  .hero{padding:10px 12px 8px;border-radius:18px}
+  .big{font-size:clamp(34px,12vw,48px);margin:2px 0}
+  .bigrow{gap:8px}
+  .chg.pill2{font-size:11.5px;padding:2px 7px}
+  .live,.sub{font-size:12px}
+  #spark{height:34px;margin-top:6px}
+  .grid{gap:7px}
+  .tile{padding:8px 10px;border-radius:16px}
+  .tile small{font-size:11.5px;margin:0}
+  .tile b{font-size:17px}
+  .tile i{font-size:11px;margin-left:4px}
+  .chg{font-size:11px;margin-top:1px}
+  .hourly{padding:9px 10px 7px;border-radius:16px}
+  .hourly .ch{font-size:12px}
+  #hrs{height:60px;margin-top:4px}
+  #hrSrc{font-size:10.5px}
+  .fun{padding:9px 10px;border-radius:16px}
+  h2{margin:4px 4px 0;font-size:12px}
+  footer{font-size:11px;padding:2px 4px}
+}
+@media (max-width:300px){ .ttl span{display:none} }
+/* short window: keep the key numbers */
+@media (max-height:480px){ #spark,#anaH,#anaOff,#ana,#anaErr,footer{display:none!important} }
+@media (max-height:350px){ #hourly{display:none} }
+@media (max-height:270px){ #tiles{display:none} .ttl span{display:none} }
+@media (max-height:190px){ #hero .sub{display:none} }
 </style>
 </head>
 <body>
@@ -182,17 +229,23 @@ footer:hover{color:var(--mute)}
   <main id="main">
     <section class="hero glass" id="hero">
       <div class="live"><span class="dot"></span><span>Grają teraz</span><span class="pill hidden" id="sample">przykładowe dane</span></div>
-      <div class="big" id="playing">–</div>
-      <div class="sub" id="peak">Szczyt w ostatnich 24 h: –</div>
+      <div class="bigrow"><div class="big" id="playing">–</div><span class="chg pill2" id="playingC"></span></div>
+      <div class="sub" id="peak">Szczyt w 24 h: –</div>
       <svg id="spark" aria-label="Liczba graczy w czasie"></svg>
     </section>
 
     <div class="grid" id="tiles">
-      <div class="tile glass"><small>Wizyty</small><b id="visits">–</b></div>
-      <div class="tile glass"><small>Ulubione</small><b id="favs">–</b></div>
-      <div class="tile glass"><small>Polubienia</small><b id="likes">–</b><i id="votes"></i></div>
-      <div class="tile glass"><small>Graczy na serwer</small><b id="maxp">–</b></div>
+      <div class="tile glass"><small>Wizyty</small><b id="visits">–</b><span class="chg" id="visitsC"></span></div>
+      <div class="tile glass"><small>Ulubione</small><b id="favs">–</b><span class="chg" id="favsC"></span></div>
+      <div class="tile glass"><small>Polubienia</small><b id="likes">–</b><i id="votes"></i><span class="chg" id="likesC"></span></div>
+      <div class="tile glass"><small>Na serwer</small><b id="maxp">–</b></div>
     </div>
+
+    <section class="hourly glass" id="hourly">
+      <div class="ch"><b>Gracze w ostatnich 24 h</b><span id="hrNote"></span></div>
+      <svg id="hrs" aria-label="Najwięcej graczy w każdej godzinie z ostatnich 24 godzin"></svg>
+      <div id="hrSrc"></div>
+    </section>
 
     <h2 id="anaH">Analityka</h2>
     <div id="anaOff" class="note">Dodaj klucz API w ustawieniach, żeby zobaczyć dzienną liczbę graczy, Robux, retencję i lejki.</div>
@@ -311,6 +364,7 @@ async function refresh() {
       universe = u.universeId;
       if (!universe) throw new Error('Nie znalazłem gry o numerze ' + cfg.placeId);
       loadThumb();
+      await loadHist();
     }
     const [g, v] = await Promise.all([
       getJSON('https://games.roblox.com/v1/games?universeIds=' + universe),
@@ -318,12 +372,12 @@ async function refresh() {
     ]);
     game = g.data && g.data[0];
     if (!game) throw new Error('Roblox nie zwrócił danych gry');
-    render(game, v && v.data && v.data[0]);
-    const h = lsGet('rbxw:h:' + universe, []), now = Date.now();
-    h.push([now, game.playing || 0]);
-    const keep = h.filter(p => now - p[0] < 24 * 3600e3).slice(-2000);
-    lsSet('rbxw:h:' + universe, keep);
-    drawSpark(keep);
+    const vote = v && v.data && v.data[0];
+    render(game, vote);
+    record(game, vote);
+    drawSpark(hist);
+    showChanges();
+    drawHourly();
     $('upd').textContent = 'Odświeżono ' + new Date().toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
   } catch (e) {
     $('upd').textContent = 'Błąd: ' + niceErr(e);
@@ -339,7 +393,7 @@ function niceErr(e) {
 }
 function render(g, vote) {
   const name = String(g.name || '').replace(/^\s*\[[^\]]*\]\s*/, '') || g.name;
-  $('gname').textContent = name;
+  $('gname').textContent = name; $('gname').title = name;
   $('gcreator').textContent = (g.creator && g.creator.name ? g.creator.name : '') + (g.genre ? ' · ' + g.genre : '');
   $('playing').textContent = nf.format(g.playing || 0);
   $('visits').textContent = cf.format(g.visits || 0);
@@ -357,9 +411,7 @@ function render(g, vote) {
 function drawSpark(h) {
   const svg = $('spark'), w = svg.clientWidth || 300, ht = Math.max(40, svg.clientHeight || 62);
   const pts = h.filter(p => Date.now() - p[0] < 6 * 3600e3);
-  const peak = Math.max(0, ...h.map(p => p[1]));
-  $('peak').textContent = 'Szczyt w ostatnich 24 h: ' + nf.format(peak);
-  if (pts.length < 2) { svg.innerHTML = '<text x="0" y="36" fill="rgba(235,238,245,.5)" font-size="12.5" font-family="Inter, Segoe UI, sans-serif">Wykres pojawi się po kilku odświeżeniach</text>'; return; }
+  if (pts.length < 2) { svg.innerHTML = '<text x="0" y="' + Math.min(36, ht - 6) + '" fill="rgba(235,238,245,.5)" font-size="12.5" font-family="Inter, Segoe UI, sans-serif">Wykres pojawi się po kilku odświeżeniach</text>'; return; }
   const t0 = pts[0][0], t1 = pts[pts.length - 1][0] || t0 + 1;
   const max = Math.max(1, ...pts.map(p => p[1]));
   const xy = pts.map(p => [((p[0] - t0) / Math.max(1, t1 - t0)) * w, ht - 6 - (p[1] / max) * (ht - 14)]);
@@ -370,8 +422,104 @@ function drawSpark(h) {
     + '<path d="' + line + 'L' + w + ' ' + ht + 'L0 ' + ht + 'Z" fill="url(#sf)"/><path d="' + line + '" fill="none" stroke="url(#ss)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'
     + '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4" fill="#fff"/><circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="8" fill="#fff" opacity=".18"/>';
 }
-const sparkRO = new ResizeObserver(() => { if (universe) drawSpark(lsGet('rbxw:h:' + universe, [])); });
-sparkRO.observe($('spark'));
+const sparkRO = new ResizeObserver(() => { if (universe) { drawSpark(hist); drawHourly(); } });
+sparkRO.observe($('spark')); sparkRO.observe($('hrs'));
+
+// ---------- history (zapisywana przez lokalny serwer w %APPDATA%\RobloxLive\history) ----------
+// wiersz: [czas ms, grają teraz, wizyty, ulubione, łapki w górę, łapki w dół]
+let hist = [], cloudHours = null, cloudAt = 0, cloudFor = null;
+const H = 3600e3;
+async function loadHist() {
+  hist = []; cloudHours = null; cloudFor = null;
+  try { const r = await api('/history?u=' + universe + '&since=' + (Date.now() - 26 * H)); hist = (r && r.rows) || []; } catch {}
+  if (!hist.length) {   // dane z poprzedniej wersji widgetu (tylko liczba graczy)
+    const old = lsGet('rbxw:h:' + universe, []);
+    if (old.length) { hist = old.map(p => [p[0], p[1], null, null, null, null]); api('/history', {u: universe, rows: hist}).catch(() => {}); }
+  }
+  hist.sort((a, b) => a[0] - b[0]);
+}
+function record(g, vote) {
+  const row = [Date.now(), g.playing || 0, g.visits ?? null, g.favoritedCount ?? null, vote ? vote.upVotes || 0 : null, vote ? vote.downVotes || 0 : null];
+  hist.push(row);
+  const cut = Date.now() - 26 * H; while (hist.length && hist[0][0] < cut) hist.shift();
+  api('/history', {u: universe, rows: [row]}).catch(() => {});
+}
+const hm = t => new Date(t).toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'});
+function sinceLabel(t) { return Date.now() - t > 20 * H ? '24 h' : 'od ' + hm(t); }
+// punkt odniesienia dla licznika: stan sprzed 24 h, a jak go nie ma, najstarszy zapis z ostatnich 24 h
+function baseFor(i) {
+  const target = Date.now() - 24 * H, now = hist[hist.length - 1];
+  let before = null, after = null;
+  for (const r of hist) { if (r[i] == null) continue; if (r[0] <= target) before = r; else { after = r; break; } }
+  const b = before && target - before[0] < 3 * H ? before : after;
+  if (!b || !now || b === now || now[0] - b[0] < 5 * 60e3) return null;
+  return b;
+}
+function chg(el, d, suffix) {
+  if (d == null || !isFinite(d)) { el.textContent = ''; el.className = 'chg'; return; }
+  el.textContent = (d > 0 ? '+' : d < 0 ? '−' : '±') + nf.format(Math.abs(Math.round(d))) + (suffix ? ' · ' + suffix : '');
+  el.className = 'chg ' + (d > 0 ? 'up' : d < 0 ? 'dn' : 'eq');
+}
+function showChanges() {
+  const now = hist[hist.length - 1]; if (!now) return;
+  for (const [i, id] of [[2, 'visitsC'], [3, 'favsC']]) {
+    const b = baseFor(i);
+    chg($(id), b && now[i] != null ? now[i] - b[i] : null, b ? sinceLabel(b[0]) : '');
+  }
+  const b = baseFor(4);
+  if (b && now[4] != null) {
+    const up = now[4] - b[4], dn = now[5] - (b[5] || 0);
+    chg($('likesC'), up, sinceLabel(b[0]));
+    if (dn > 0) $('likesC').textContent += '  ' + '−' + nf.format(dn) + ' na nie';
+  } else chg($('likesC'), null);
+  // gracze teraz vs wczoraj o tej porze (do 45 min różnicy)
+  const target = Date.now() - 24 * H; let y = null;
+  for (const r of hist) { if (Math.abs(r[0] - target) <= 45 * 60e3 && (!y || Math.abs(r[0] - target) < Math.abs(y[0] - target))) y = r; }
+  chg($('playingC'), y ? now[1] - y[1] : null, y ? 'vs wczoraj' : '');
+}
+
+async function cloudPeak() {
+  if (!cfg.apiKey || !universe) return null;
+  if (cloudFor === universe && Date.now() - cloudAt < 15 * 60e3) return cloudHours;
+  cloudFor = universe; cloudAt = Date.now();
+  try {
+    const end = new Date(Math.ceil(Date.now() / H) * H + H).toISOString().replace('.000', '');
+    const start = new Date(Math.floor(Date.now() / H) * H - 25 * H).toISOString().replace('.000', '');
+    const r = await cloud('metrics', {metric: 'PeakConcurrentPlayers', granularity: 'OneHour', startTime: start, endTime: end});
+    const m = new Map(); for (const p of series(r)) m.set(Date.parse(p.time), p.value);
+    cloudHours = m; drawHourly();
+  } catch { cloudHours = null; }
+  return cloudHours;
+}
+function drawHourly() {
+  const svg = $('hrs'); if (!svg || !universe) return;
+  const w = svg.clientWidth || 300, ht = Math.max(48, svg.clientHeight || 80), base = ht - 16;
+  const h0 = Math.floor(Date.now() / H) * H - 23 * H, n = 24;
+  const vals = new Array(n).fill(null), src = new Array(n).fill('');
+  for (const r of hist) { const k = Math.floor((r[0] - h0) / H); if (k >= 0 && k < n && (vals[k] == null || r[1] > vals[k])) { vals[k] = r[1]; src[k] = 'w'; } }
+  let fromCloud = false;
+  if (cloudHours) for (let k = 0; k < n; k++) { const c = cloudHours.get(h0 + k * H); if (c != null && (vals[k] == null || c >= vals[k])) { vals[k] = c; src[k] = 'r'; fromCloud = true; } }
+  const max = Math.max(1, ...vals.map(v => v || 0)), gap = Math.max(1.5, w / n * .18), bw = w / n - gap;
+  let out = '<defs><linearGradient id="hb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb199"/><stop offset="1" stop-color="#a78bfa"/></linearGradient></defs>';
+  let peak = -1, peakK = -1;
+  vals.forEach((v, k) => {
+    const x = k * (bw + gap) + gap / 2, hour = new Date(h0 + k * H).toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'});
+    if (v == null) { out += '<rect x="' + x.toFixed(1) + '" y="' + (base - 2) + '" width="' + bw.toFixed(1) + '" height="2" rx="1" fill="rgba(255,255,255,.14)"><title>' + hour + ' · brak danych</title></rect>'; }
+    else {
+      const bh = Math.max(3, v / max * (base - 6));
+      if (v > peak) { peak = v; peakK = k; }
+      out += '<rect x="' + x.toFixed(1) + '" y="' + (base - bh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="' + Math.min(3, bw / 2).toFixed(1) + '" fill="url(#hb)" opacity="' + (k === n - 1 ? 1 : .78) + '"><title>' + hour + ' · ' + nf.format(v) + (v === 1 ? ' gracz' : ' graczy') + '</title></rect>';
+    }
+    if (k % 6 === 0 || k === n - 1) out += '<text x="' + (k === n - 1 ? w : x).toFixed(1) + '" y="' + (ht - 3) + '" text-anchor="' + (k === n - 1 ? 'end' : 'start') + '" fill="rgba(235,238,245,.45)" font-size="10.5" font-family="Inter, Segoe UI, sans-serif">' + (k === n - 1 ? 'teraz' : hour) + '</text>';
+  });
+  svg.setAttribute('viewBox', '0 0 ' + w + ' ' + ht);
+  svg.innerHTML = out;
+  const first = hist.length ? hist[0][0] : Date.now();
+  $('hrNote').textContent = peak >= 0 ? 'szczyt ' + nf.format(peak) + ' o ' + new Date(h0 + peakK * H).toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'}) : '';
+  $('hrSrc').textContent = fromCloud ? 'Dane godzinowe z Roblox' : (Date.now() - first < 23 * H ? 'Widget zapisuje graczy od ' + (Date.now() - first > 20 * H ? 'wczoraj ' : '') + hm(first) + '. Z kluczem API wykres wypełni się od razu.' : '');
+  $('peak').textContent = 'Szczyt w 24 h: ' + nf.format(Math.max(0, peak));
+  cloudPeak();
+}
 
 async function loadThumb(tries = 0) {
   const u = universe, key = 'rbxw:t2:' + u, img = $('thumb');
@@ -562,7 +710,9 @@ function showFirstRun() {
 }
 function hideGate() { $('gate').classList.add('hidden'); $('main').classList.remove('hidden'); }
 function resetGame() {
-  universe = null; game = null;
+  universe = null; game = null; hist = []; cloudHours = null;
+  for (const id of ['playingC', 'visitsC', 'favsC', 'likesC']) chg($(id), null);
+  $('hrs').innerHTML = ''; $('hrNote').textContent = ''; $('hrSrc').textContent = '';
   for (const id of ['playing', 'visits', 'favs', 'likes', 'maxp', 'dau', 'rev', 'd1', 'sess']) $(id).textContent = '–';
   $('votes').textContent = ''; $('thumb').removeAttribute('src'); $('gname').textContent = 'Wczytuję…'; $('gcreator').textContent = '';
 }

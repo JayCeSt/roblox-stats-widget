@@ -2,6 +2,8 @@
 
 A small desktop widget for Windows 11 that shows live stats for any Roblox experience: players online right now, visits, favorites, likes and max players per server. With an optional Open Cloud API key it also shows daily active users, daily Robux revenue, D1 retention, average session length and your analytics funnels.
 
+It also shows what went up or down in the last 24 hours (green +X, red −X) and a chart of players by hour.
+
 It uses a frosted "liquid glass" look, has no Windows title bar, can be pinned on top of other windows, and its layout adapts as you resize it.
 
 > Not affiliated with, endorsed by or sponsored by Roblox Corporation. "Roblox" is a trademark of Roblox Corporation.
@@ -23,6 +25,12 @@ Nothing is installed. To remove it, turn off "start with Windows" in the setting
 - **Settings:** switch games, refresh interval, API key, funnel, start with Windows, desktop and Start menu shortcuts.
 
 Position, size and pin state are remembered between runs.
+
+## 24-hour changes and the hourly chart
+
+Roblox's public endpoints give only current numbers, no history. So the widget saves a sample on every refresh to `%APPDATA%\RobloxLive\history` (35 days kept) and compares against the value from 24 hours earlier. It records only while it is running, so on the first day changes show as "since HH:MM" and the chart fills up over time.
+
+With an Open Cloud API key, the hourly chart is filled straight away from Roblox's `PeakConcurrentPlayers` metric (hourly, kept by Roblox for 28 days).
 
 ## Analytics and funnels (optional)
 
@@ -51,7 +59,7 @@ The UI is in Polish.
 
 ## Po polsku
 
-Widget na pulpit Windows 11 ze statystykami dowolnej gry Roblox na żywo: ilu graczy gra teraz, wizyty, ulubione, polubienia, a z kluczem Open Cloud także dzienni gracze, Robux, retencja D1 i lejki.
+Widget na pulpit Windows 11 ze statystykami dowolnej gry Roblox na żywo: ilu graczy gra teraz, wizyty, ulubione, polubienia, zmiany z 24 godzin, wykres graczy po godzinach, a z kluczem Open Cloud także dzienni gracze, Robux, retencja D1 i lejki.
 
 1. Pobierz `RobloxLive.zip` z [najnowszego wydania](../../releases/latest) i rozpakuj.
 2. Kliknij dwa razy `Roblox Live.cmd`. Jeśli pojawi się „Windows ochronił ten komputer”, wybierz „Więcej informacji”, potem „Uruchom mimo to”.

@@ -1,4 +1,4 @@
-﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.1)
+﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.2)
 
 Uruchomienie:
 1. Zamknij poprzednią wersję widgetu, jeśli jest otwarta.
@@ -15,6 +15,9 @@ Obsługa:
 - Odświeżenie: kliknij dolny pasek z godziną albo F5.
 - Ustawienia (ikona suwaków): gra (wklej link), odświeżanie, klucz API, autostart z Windows, skrót na pulpit.
 - Pozycja, rozmiar i przypięcie zapamiętują się na następne uruchomienie.
+- Zielone i czerwone liczby to zmiana z ostatnich 24 godzin (albo od pierwszego zapisu, jeśli widget działa krócej).
+- Wykres "Gracze w ostatnich 24 h" pokazuje najwięcej graczy w każdej godzinie. Bez klucza API widget sam zapisuje
+  te dane, tylko wtedy, gdy jest włączony. Z kluczem API godziny przychodzą od razu z Roblox.
 
 Jak to działa:
 - RobloxLive.ps1 uruchamia mały serwer tylko na tym komputerze (localhost), który pobiera dane z Roblox
@@ -22,7 +25,7 @@ Jak to działa:
 - Okno to WebView2, czyli silnik Edge wbudowany w Windows 11. Folder wv2 zawiera oficjalne biblioteki
   Microsoftu do niego (pakiet Microsoft.Web.WebView2, licencja w wv2\LICENSE-WebView2.txt).
   Gdyby WebView2 nie ruszył, widget otworzy się jak wcześniej w oknie Edge.
-- Ustawienia: %APPDATA%\RobloxLive\config.json, pozycja okna: window.json, log błędów: log.txt
+- Ustawienia: %APPDATA%\RobloxLive\config.json, pozycja okna: window.json, historia graczy: folder history, log błędów: log.txt
 
 Lejki i analityka:
 - Potrzebny klucz API Open Cloud z Creator Hub, z dodaną grą i uprawnieniem universe.analytics:read.
