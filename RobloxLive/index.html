@@ -355,6 +355,53 @@ body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,bod
 .wrow{padding:4px 0;gap:8px}
 .wrow .wt b{font-size:13px}
 .wrow .wt span{font-size:11.5px}
+
+/* powiadomienia i Discord */
+#toast{position:fixed;top:8px;left:10px;right:10px;z-index:40;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:16px;background:rgba(22,24,34,.86);backdrop-filter:blur(18px) saturate(140%);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),inset 0 0 0 1px rgba(255,255,255,.08),0 8px 24px rgba(0,0,0,.35);cursor:pointer;transform:translateY(calc(-100% - 14px));opacity:0;transition:transform .42s cubic-bezier(.2,1.2,.35,1),opacity .25s ease;-webkit-app-region:no-drag;app-region:no-drag}
+#toast.on{transform:none;opacity:1}
+.nico{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;overflow:hidden}
+.nico img{width:100%;height:100%;object-fit:cover}
+.ntx{flex:1;min-width:0;line-height:1.2}
+.ntop{display:block;font-size:11.5px;font-weight:600;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nbody{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:#fff;word-break:break-word}
+.nbody:empty{display:none}
+#isN{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 16px 0 12px;opacity:0;filter:blur(8px);transform:scale(.94);pointer-events:none;transition:opacity .22s ease,filter .26s ease,transform .36s cubic-bezier(.2,1.2,.35,1)}
+#isN .nico{width:36px;height:36px;font-size:15px}
+#island.nt{border-radius:26px}
+#island.nt #isN{opacity:1;filter:none;transform:none;pointer-events:auto;transition-delay:.08s}
+#island.nt .ic,#island.nt .ie{opacity:0!important;filter:blur(6px);pointer-events:none!important;transition-delay:0s}
+#island.call #isC,#island.call #isE{display:none}
+#island:not(.call) #isK,#island:not(.call) #isKE{display:none}
+.kdot{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;background:#5865f2;transition:box-shadow .2s}
+.kdot svg,.kbig svg{width:15px;height:15px;fill:#fff}
+#isK.spk .kdot{box-shadow:0 0 0 3px rgba(52,211,153,.55)}
+.kbig{width:52px;height:52px;border-radius:15px;flex:none;display:grid;place-items:center;background:#5865f2;box-shadow:0 6px 16px rgba(0,0,0,.45)}
+.kbig svg{width:24px;height:24px}
+.ipeople{display:flex;align-items:center;gap:6px;min-height:34px}
+.pav{width:32px;height:32px;border-radius:50%;flex:none;display:grid;place-items:center;overflow:hidden;background:rgba(255,255,255,.14);color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 0 0 2px transparent;transition:box-shadow .15s;position:relative}
+.pav img{width:100%;height:100%;object-fit:cover}
+.pav.spk{box-shadow:0 0 0 2px #34d399}
+.pav.mut{opacity:.55}
+.pav.more{font-size:11px;color:rgba(255,255,255,.7)}
+.ktime{margin-left:auto;font-size:12px;color:rgba(255,255,255,.6);font-variant-numeric:tabular-nums}
+.dcall{display:flex;flex-direction:column;gap:8px}
+.dcall .dch{display:flex;align-items:center;gap:10px}
+.dcall .kbig{width:38px;height:38px;border-radius:11px;box-shadow:none}
+.dcall .kbig svg{width:19px;height:19px}
+.dcall .dmeta{flex:1;min-width:0}
+.dcall .dmeta b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcall .dmeta span{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dcall .dtime{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.dcall .pav{width:28px;height:28px;font-size:11.5px}
+.panel.nocall{display:none}
+body.editing .panel.nocall{display:flex;opacity:.6}
+body.editing .panel.nocall .dmeta b::after{content:"Pojawi się w trakcie rozmowy";font-weight:500;color:var(--mute)}
+.dstat{font-size:12px;color:var(--mute);margin-top:2px}
+.dstat.bad{color:#ff8f7a}
+.sheet details{margin-top:6px;font-size:12px;color:var(--mute)}
+.sheet details summary{cursor:pointer;color:var(--ink);font-weight:500}
+.sheet details ol{margin:6px 0 0;padding-left:18px;line-height:1.45}
+.sheet details code{font-size:11.5px;background:rgba(255,255,255,.1);padding:1px 5px;border-radius:5px;user-select:all}
 </style>
 </head>
 <body>
@@ -402,6 +449,10 @@ body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,bod
         <button class="ib play" id="mPlay" title="Odtwarzaj lub pauza" aria-label="Odtwarzaj lub pauza"><svg viewBox="0 0 24 24" id="mPlayIco"><path d="M8 5.5v13l11-6.5z"/></svg></button>
         <button class="ib sm" id="mNext" title="Następny" aria-label="Następny utwór"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6z" fill="currentColor"/><path d="M18 6v12"/></svg></button>
       </div>
+    </section>
+    <section class="panel dcall glass nocall" data-w="discord" id="dcall" aria-label="Rozmowa na Discordzie">
+      <div class="dch"><span class="kbig"><svg viewBox="0 0 24 24"><path d="M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.5 1a15.4 15.4 0 0 0-5.4 0l-.5-1a16.6 16.6 0 0 0-4.1 1.3C2.1 9.1 1.4 12.9 1.7 16.6A16.8 16.8 0 0 0 6.8 19l1.1-1.7a10.8 10.8 0 0 1-1.7-.8l.4-.3a11.9 11.9 0 0 0 10.8 0l.4.3a10.8 10.8 0 0 1-1.7.8l1.1 1.7a16.7 16.7 0 0 0 5.1-2.4c.4-4.3-.7-8.1-3-11.3zM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg></span><div class="dmeta"><b id="dcName"></b><span id="dcSub"></span></div><span class="dtime" id="dcTime"></span></div>
+      <div class="ipeople" id="dcPeople"></div>
     </section>
     <div class="panel tile glass" data-w="dau"><small id="dauL">Gracze dziennie</small><b id="dau">–</b><span class="khint">Potrzebny klucz API</span><div class="minibars" id="dauBars"></div></div>
     <div class="panel tile glass" data-w="rev"><small id="revL">Robux</small><b id="rev">–</b><span class="khint">Potrzebny klucz API</span><div class="minibars" id="revBars"></div></div>
@@ -460,7 +511,7 @@ body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,bod
   <div class="grp glass">
     <label for="inKey">Klucz API Open Cloud</label>
     <input type="password" id="inKey" placeholder="Opcjonalnie, do analityki i lejków" autocomplete="off" spellcheck="false">
-    <div class="hint">Potrzebne uprawnienie universe.analytics:read. Klucz zostaje tylko na tym komputerze.</div>
+    <div class="hint">Opcjonalny. Najlepiej klucz tylko do odczytu analityki jednej gry (universe.analytics:read). Zapisuję go zaszyfrowanego przez Windows i wysyłam tylko do Roblox.</div>
     <label for="inFunnel" style="margin-top:6px">Lejek</label>
     <select id="inFunnel"><option value="">Najpierw zapisz klucz</option></select>
     <span class="lbl" style="margin-top:6px">Okres lejka</span>
@@ -468,6 +519,35 @@ body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,bod
       <input type="radio" name="days" id="d7" value="7"><label for="d7">7 dni</label>
       <input type="radio" name="days" id="d30" value="30"><label for="d30">30 dni</label>
     </div>
+  </div>
+
+  <div class="grp glass">
+    <span class="lbl">Powiadomienia na widgecie</span>
+    <div class="seg" role="radiogroup" aria-label="Powiadomienia">
+      <input type="radio" name="notif" id="nOff" value="off"><label for="nOff">Wyłączone</label>
+      <input type="radio" name="notif" id="nDc" value="discord"><label for="nDc">Tylko Discord</label>
+      <input type="radio" name="notif" id="nAll" value="all"><label for="nAll">Wszystkie</label>
+    </div>
+    <label class="sw" style="margin-top:6px"><span>Ukryj treść wiadomości</span><input type="checkbox" id="inNHide"><span class="tr"></span></label>
+    <div class="hint">Widget czyta historię powiadomień Windows na tym komputerze i nic nie wysyła dalej. Działa, gdy powiadomienia aplikacji są włączone w Windows.</div>
+    <div class="dstat" id="nStatus"></div>
+    <span class="lbl" style="margin-top:10px">Rozmowy na Discordzie</span>
+    <input type="text" id="inDId" placeholder="Client ID (Application ID)" autocomplete="off" spellcheck="false" inputmode="numeric">
+    <input type="password" id="inDSecret" placeholder="Client Secret" autocomplete="off" spellcheck="false" style="margin-top:6px">
+    <div class="row" style="margin-top:6px"><button class="btn" id="btnDStop">Rozłącz</button><button class="btn pri" id="btnDConnect">Połącz z Discordem</button></div>
+    <div class="dstat" id="dStatus">Niepołączony</div>
+    <details>
+      <summary>Jak to ustawić (około 2 minuty)</summary>
+      <ol>
+        <li>Wejdź na <code>discord.com/developers/applications</code> i kliknij New Application. Nazwa dowolna, np. Roblox Live.</li>
+        <li>Na stronie General Information skopiuj Application ID i wklej wyżej jako Client ID.</li>
+        <li>Wejdź w OAuth2, kliknij Reset Secret i skopiuj Client Secret.</li>
+        <li>W OAuth2 → Redirects dodaj <code>http://localhost</code> i zapisz zmiany.</li>
+        <li>Jeśli Discord odmówi dostępu, w App Testers dodaj swoje konto i zaakceptuj zaproszenie.</li>
+        <li>Kliknij Połącz z Discordem i zatwierdź okienko w aplikacji Discord.</li>
+      </ol>
+      <p style="margin:6px 0 0">To Twoja własna aplikacja Discorda, więc dostęp masz tylko Ty. Widget pokazuje kanał, osoby i czas rozmowy. Nie odbiera ani nie rozłącza połączeń, bo Discord na to nie pozwala.</p>
+    </details>
   </div>
 
   <div id="setErr" class="err" style="margin-top:12px"></div>
@@ -485,6 +565,7 @@ body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,bod
     <button class="ulater" id="btnUpdLater">Później</button>
   </div>
 </div>
+<div id="toast" role="status" aria-live="polite"><span class="nico"></span><span class="ntx"><span class="ntop"></span><span class="nbody"></span></span></div>
 <div id="island" aria-label="Wyspa z muzyką">
   <div class="ic" id="isC">
     <img class="iart" id="isArt" alt=""><span class="idot"></span>
@@ -504,6 +585,19 @@ body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,bod
       <button class="ibt open" id="isOpen" title="Otwórz cały widget" aria-label="Otwórz cały widget"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/></svg></button>
     </div>
   </div>
+  <div id="isN"><span class="nico"></span><span class="ntx"><span class="ntop"></span><span class="nbody"></span></span></div>
+  <div class="ic" id="isK">
+    <span class="kdot"><svg viewBox="0 0 24 24"><path d="M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.5 1a15.4 15.4 0 0 0-5.4 0l-.5-1a16.6 16.6 0 0 0-4.1 1.3C2.1 9.1 1.4 12.9 1.7 16.6A16.8 16.8 0 0 0 6.8 19l1.1-1.7a10.8 10.8 0 0 1-1.7-.8l.4-.3a11.9 11.9 0 0 0 10.8 0l.4.3a10.8 10.8 0 0 1-1.7.8l1.1 1.7a16.7 16.7 0 0 0 5.1-2.4c.4-4.3-.7-8.1-3-11.3zM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg></span>
+    <span class="itxt"><b id="ikTitle"></b><span id="ikSub"></span></span>
+    <span class="itime" id="ikTime"></span>
+  </div>
+  <div class="ie" id="isKE">
+    <div class="ir1">
+      <span class="kbig"><svg viewBox="0 0 24 24"><path d="M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.5 1a15.4 15.4 0 0 0-5.4 0l-.5-1a16.6 16.6 0 0 0-4.1 1.3C2.1 9.1 1.4 12.9 1.7 16.6A16.8 16.8 0 0 0 6.8 19l1.1-1.7a10.8 10.8 0 0 1-1.7-.8l.4-.3a11.9 11.9 0 0 0 10.8 0l.4.3a10.8 10.8 0 0 1-1.7.8l1.1 1.7a16.7 16.7 0 0 0 5.1-2.4c.4-4.3-.7-8.1-3-11.3zM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg></span>
+      <div class="imeta"><b id="ikT2"></b><span id="ikS2"></span></div>
+    </div>
+    <div class="ipeople"><span id="ikPeople" class="ipeople"></span><span class="ktime" id="ikTime2"></span></div>
+  </div>
 </div>
 <div id="rz" class="hidden"><i data-e="t"></i><i data-e="b"></i><i data-e="l"></i><i data-e="r"></i><i data-e="tl"></i><i data-e="tr"></i><i data-e="bl"></i><i data-e="br"></i><i data-e="br" class="grip"></i></div>
 
@@ -513,7 +607,7 @@ const $ = id => document.getElementById(id);
 const nf = new Intl.NumberFormat('pl-PL');
 const cf = new Intl.NumberFormat('pl-PL', {notation: 'compact', maximumFractionDigits: 1});
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
-const DEF = {placeId: '', every: 60, apiKey: '', funnel: '', days: 7, onTop: false, music: true, games: [], layout: null, island: false};
+const DEF = {placeId: '', every: 60, apiKey: '', funnel: '', days: 7, onTop: false, music: true, games: [], layout: null, island: false, notif: 'off', notifHide: false, discordOn: false};
 let cfg = {...DEF}, universe = null, game = null, timer = null, anaTimer = null, busy = false;
 
 function parsePlace(s) {
@@ -852,6 +946,17 @@ function appName(id) {
   if (s.includes('zunemusic') || s.includes('media.player')) return 'Odtwarzacz multimediów';
   if (s.includes('applemusic')) return 'Apple Music';
   if (s.includes('vlc')) return 'VLC';
+  if (s.includes('discord')) return 'Discord';
+  if (s.includes('teams')) return 'Teams';
+  if (s.includes('whatsapp')) return 'WhatsApp';
+  if (s.includes('telegram')) return 'Telegram';
+  if (s.includes('messenger')) return 'Messenger';
+  if (s.includes('outlook')) return 'Outlook';
+  if (s.includes('slack')) return 'Slack';
+  if (s.includes('steam')) return 'Steam';
+  if (s.includes('signal')) return 'Signal';
+  if (s.includes('instagram')) return 'Instagram';
+  if (s.includes('windowscommunicationsapps')) return 'Poczta';
   const t = String(id || '').split('!')[0].replace(/\.exe$/i, '').split(/[._]/)[0];
   return t || '';
 }
@@ -1026,7 +1131,7 @@ function setupHost() {
 
 // ---------- wyspa: widget zamienia się w pigułkę w prawym górnym rogu ekranu ----------
 // rozmiary w pikselach CSS; okno zmienia program Roblox Live (polecenie 'island')
-const ISL = {c: {w: 252, h: 42, r: 21}, x: {w: 368, h: 156, r: 36}};
+const ISL = {c: {w: 252, h: 42, r: 21}, x: {w: 368, h: 156, r: 36}, n: {w: 348, h: 64, r: 26}};
 let islandOn = false, islandBusy = false, islandX = false, islLeaveT = null;
 const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 function islandPost(on, size, ms) {
@@ -1036,7 +1141,9 @@ function islandPost(on, size, ms) {
 function playingNow() { return mState && mState.has && (mState.title || mState.artist) ? mState : null; }
 function renderIsland() {
   if (!islandOn) return;
-  const isl = $('island'), m = playingNow();
+  const isl = $('island'), m = playingNow(), call = inCall();
+  isl.classList.toggle('call', call);
+  if (call) renderCall();
   isl.classList.toggle('game', !m);
   if (m) {
     const art = $('mArt').getAttribute('src');
@@ -1074,6 +1181,7 @@ function enterIsland(instant) {
   if (!WV || islandOn || islandBusy) return;
   if (editing) setEditing(false);
   $('sheet').classList.remove('on'); $('wsheet').classList.remove('on');
+  clearTimeout(nT); nNow = null; nQueue = []; $('toast').classList.remove('on');
   islandBusy = true; islandOn = true; islandX = false;
   const isl = $('island'); isl.classList.remove('x', 'show');
   document.body.classList.add('melt');
@@ -1089,7 +1197,8 @@ function enterIsland(instant) {
 function exitIsland() {
   if (!islandOn || islandBusy) return;
   islandBusy = true; clearTimeout(islLeaveT);
-  const isl = $('island'); isl.classList.remove('show');
+  clearTimeout(nT); nNow = null; nQueue = [];
+  const isl = $('island'); isl.classList.remove('show', 'nt');
   setTimeout(() => {
     islandPost(false, 'c', 380);
     setTimeout(() => {
@@ -1101,20 +1210,231 @@ function exitIsland() {
   }, 150);
   cfg.island = false; saveCfg().catch(() => {});
 }
+// powiadomienie ma pierwszeństwo przed rozwinięciem po najechaniu
+function islandSize() { return $('island').classList.contains('nt') ? 'n' : islandX ? 'x' : 'c'; }
+function islandApply(ms) { if (islandOn && !islandBusy) islandPost(true, islandSize(), ms == null ? 280 : ms); }
 function islandGrow(on) {
   if (!islandOn || islandBusy || islandX === on) return;
   islandX = on;
   $('island').classList.toggle('x', on);
-  islandPost(true, on ? 'x' : 'c', on ? 300 : 260);
+  islandApply(on ? 300 : 260);
+  if (on && inCall()) pollLive();
 }
 $('btnIsland').onclick = () => enterIsland(false);
 $('music').addEventListener('click', ev => { if (editing || ev.target.closest('button')) return; enterIsland(false); });
 $('island').addEventListener('pointerenter', () => { clearTimeout(islLeaveT); islandGrow(true); });
 $('island').addEventListener('pointerleave', () => { clearTimeout(islLeaveT); islLeaveT = setTimeout(() => islandGrow(false), 260); });
-$('island').addEventListener('click', ev => { if (ev.target.closest('button:not(#isOpen)')) return; exitIsland(); });
+$('island').addEventListener('click', ev => {
+  if ($('island').classList.contains('nt')) { dismissNotif(); return; }
+  if (ev.target.closest('button:not(#isOpen)')) return;
+  exitIsland();
+});
 $('isPlay').onclick = () => mediaCmd('toggle');
 $('isNext').onclick = () => mediaCmd('next');
 $('isPrev').onclick = () => mediaCmd('prev');
+
+// ---------- powiadomienia i rozmowy z Discorda ----------
+// Program czyta historię powiadomień Windows (tylko odczyt) i łączy się z aplikacją Discord przez jej
+// oficjalne lokalne RPC. Nic stąd nie wychodzi poza ten komputer, poza logowaniem do Discorda.
+const APP_COL = {Discord: '#5865f2', Teams: '#6264a7', WhatsApp: '#25d366', Telegram: '#2aabee', Messenger: '#0084ff', Outlook: '#0f6cbd', Slack: '#4a154b', Steam: '#1b2838', Signal: '#3a76f0', Instagram: '#d62976', Poczta: '#0f6cbd'};
+const isDiscordApp = a => /discord/i.test(String(a || ''));
+let live = {seq: 0, first: true, d: null, nerr: ''}, liveT = null, liveBusy = false;
+let nQueue = [], nNow = null, nT = null, nRecent = [], callT = null;
+function liveWanted() { return !!TOKEN && ((cfg.notif && cfg.notif !== 'off') || !!cfg.discordOn); }
+function inCall() { return !!(live.d && live.d.call && cfg.discordOn); }
+function nextLive(ms) {
+  clearTimeout(liveT); liveT = null;
+  if (!liveWanted() || document.hidden) return;
+  if (ms == null) ms = inCall() && (islandX || (!islandOn && isOn('discord'))) ? 1500 : $('sheet').classList.contains('on') ? 1500 : 2500;
+  liveT = setTimeout(pollLive, ms);
+}
+async function pollLive() {
+  clearTimeout(liveT); liveT = null;
+  if (liveBusy) return;
+  liveBusy = true;
+  const wantN = cfg.notif && cfg.notif !== 'off';
+  try {
+    const r = await api('/live?since=' + live.seq + '&notif=' + (wantN ? 1 : 0));
+    if (!r || r.ok === false) { live.nerr = (r && r.error) || ''; renderDiscordSetup(); return; }
+    const hadCall = inCall(), oldId = live.d && live.d.call && live.d.call.id;
+    live.d = r.discord || null; live.nerr = r.nerr || '';
+    const d = live.d;
+    if (d) {
+      if (!live.first && cfg.discordOn) for (const n of d.notes || []) pushNotif({app: 'Discord', title: n.title || n.from, body: n.body, icon: n.icon, rpc: true});
+      live.seq = d.seq || live.seq;
+    }
+    if (wantN && !live.first) for (const n of r.notif || []) {
+      const app = appName(n.app);
+      if (/powershell|robloxlive/i.test(n.app)) continue;
+      if (cfg.notif === 'discord' && !isDiscordApp(n.app)) continue;
+      pushNotif({app: app || 'Powiadomienie', title: n.title, body: n.body});
+    }
+    live.first = false;
+    if (inCall() !== hadCall || (d && d.call && d.call.id) !== oldId) { renderIsland(); if (islandOn) islandApply(); }
+    renderCall(); renderDiscordSetup();
+  } catch (e) {
+    live.nerr = niceErr(e);
+  } finally {
+    liveBusy = false;
+    nextLive();
+  }
+}
+function pushNotif(n) {
+  const key = (n.body || n.title || '').slice(0, 80);
+  const now = Date.now();
+  nRecent = nRecent.filter(x => now - x.t < 10000);
+  if (key && nRecent.some(x => x.k === key)) return;   // ta sama wiadomość z Discorda i z Windows
+  nRecent.push({k: key, t: now});
+  nQueue.push(n);
+  if (nQueue.length > 4) nQueue.splice(0, nQueue.length - 4);
+  if (!nNow) showNextNotif();
+}
+function notifText(n) {
+  const body = cfg.notifHide ? 'Nowa wiadomość' : (n.body || '');
+  return {top: [n.app, cfg.notifHide && n.app === 'Discord' ? '' : n.title].filter(Boolean).join(' · ') || n.app, body: body || (cfg.notifHide ? '' : n.title) || ''};
+}
+function fillNotifEl(root, n) {
+  const t = notifText(n), ico = root.querySelector('.nico');
+  root.querySelector('.ntop').textContent = t.top;
+  root.querySelector('.nbody').textContent = t.body;
+  ico.innerHTML = '';
+  ico.style.background = APP_COL[n.app] || 'rgba(255,255,255,.16)';
+  if (n.icon && !cfg.notifHide) {
+    const im = document.createElement('img'); im.alt = ''; im.src = n.icon;
+    im.onerror = () => { im.remove(); ico.textContent = (n.app || '?')[0]; };
+    ico.append(im);
+  } else ico.textContent = (n.app || '?')[0].toUpperCase();
+}
+function showNextNotif() {
+  clearTimeout(nT);
+  nNow = nQueue.shift() || null;
+  if (!nNow) { hideNotif(); return; }
+  if (islandOn) {
+    fillNotifEl($('isN'), nNow);
+    $('island').classList.add('nt');
+    islandApply(320);
+  } else {
+    fillNotifEl($('toast'), nNow);
+    $('toast').classList.add('on');
+  }
+  const len = notifText(nNow).body.length;
+  nT = setTimeout(showNextNotif, len > 70 ? 6500 : 5000);
+}
+function hideNotif() {
+  clearTimeout(nT); nNow = null;
+  $('toast').classList.remove('on');
+  if ($('island').classList.contains('nt')) { $('island').classList.remove('nt'); if (islandOn) islandApply(280); }
+}
+function dismissNotif() { nQueue = []; hideNotif(); }
+$('toast').addEventListener('click', dismissNotif);
+
+// rozmowa: czas liczymy sami co sekundę, Discorda pytamy rzadziej
+const fmtLong = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600); return h ? h + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') : fmtT(s); };
+function callInfo() {
+  const c = live.d && live.d.call; if (!c) return null;
+  const people = c.people || [];
+  const others = people.filter(p => p.name !== live.d.user);
+  let name = c.name, sub = c.guild || '';
+  if (c.type === 1 || c.type === 3 || !c.guildId) {
+    name = c.name || (others.length === 1 ? 'Rozmowa z ' + others[0].name : others.length ? 'Rozmowa: ' + others.map(p => p.name).slice(0, 3).join(', ') : 'Rozmowa');
+    sub = 'Prywatna rozmowa';
+  }
+  const cnt = people.length;
+  return {c, name: name || 'Kanał głosowy', sub, cnt, people, secs: c.since ? (Date.now() - c.since) / 1000 : 0};
+}
+function avatarEl(p, cls) {
+  const w = document.createElement('span'); w.className = cls + (p.speaking ? ' spk' : '') + (p.muted ? ' mut' : '');
+  w.title = p.name + (p.muted ? ' (wyciszony)' : '');
+  if (p.avatar && p.id) {
+    const im = document.createElement('img'); im.alt = ''; im.src = 'https://cdn.discordapp.com/avatars/' + encodeURIComponent(p.id) + '/' + encodeURIComponent(p.avatar) + '.png?size=64';
+    im.onerror = () => { im.remove(); w.textContent = (p.name || '?')[0].toUpperCase(); };
+    w.append(im);
+  } else w.textContent = (p.name || '?')[0].toUpperCase();
+  return w;
+}
+function renderPeople(box, people, max) {
+  box.innerHTML = '';
+  for (const p of people.slice(0, max)) box.append(avatarEl(p, 'pav'));
+  if (people.length > max) { const m = document.createElement('span'); m.className = 'pav more'; m.textContent = '+' + (people.length - max); box.append(m); }
+}
+function renderCall() {
+  const k = callInfo(), panel = panelOf('discord');
+  if (panel) {
+    panel.classList.toggle('nocall', !k);
+    if (k) {
+      $('dcName').textContent = k.name;
+      $('dcSub').textContent = [k.sub, k.cnt === 1 ? '1 osoba' : k.cnt + ' ' + (k.cnt % 10 >= 2 && k.cnt % 10 <= 4 && (k.cnt % 100 < 10 || k.cnt % 100 >= 20) ? 'osoby' : 'osób')].filter(Boolean).join(' · ');
+      renderPeople($('dcPeople'), k.people, 8);
+    } else $('dcPeople').innerHTML = '';
+  }
+  if (islandOn && k) {
+    $('ikTitle').textContent = k.name;
+    $('ikSub').textContent = k.sub;
+    $('ikT2').textContent = k.name;
+    $('ikS2').textContent = [k.sub, k.cnt + ' w rozmowie'].filter(Boolean).join(' · ');
+    renderPeople($('ikPeople'), k.people, 7);
+    const spk = k.people.some(p => p.speaking && p.name !== live.d.user);
+    $('isK').classList.toggle('spk', spk);
+  }
+  callTime();
+  clearInterval(callT); callT = null;
+  if (k && !document.hidden) callT = setInterval(callTime, 1000);
+}
+function callTime() {
+  const k = callInfo(); if (!k) return;
+  const t = fmtLong(k.secs);
+  $('dcTime').textContent = t; $('ikTime').textContent = t; $('ikTime2').textContent = t;
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { clearTimeout(liveT); liveT = null; clearInterval(callT); callT = null; }
+  else if (liveWanted()) pollLive();
+});
+
+// ustawienia Discorda
+function renderDiscordSetup() {
+  const d = live.d, st = $('dStatus'); if (!st) return;
+  const s = d ? d.status : 'off';
+  let txt = '', bad = false;
+  if (!cfg.discordOn || s === 'off') txt = 'Niepołączony';
+  else if (s === 'setup') txt = 'Wpisz Client ID i Client Secret.';
+  else if (s === 'waiting') txt = 'Czekam na aplikację Discord. Musi być włączona na tym komputerze.';
+  else if (s === 'auth') txt = 'Zatwierdź okienko w aplikacji Discord.';
+  else if (s === 'ready') txt = 'Połączony' + (d.user ? ' jako ' + d.user : '') + (d.call ? ' · jesteś w rozmowie' : '');
+  else { txt = d.error || 'Coś poszło nie tak.'; bad = true; }
+  if (d && d.error && s !== 'ready' && s !== 'error') { txt += ' ' + d.error; bad = true; }
+  st.textContent = txt; st.classList.toggle('bad', bad);
+  $('btnDStop').classList.toggle('hidden', !cfg.discordOn);
+  $('btnDConnect').textContent = cfg.discordOn && s === 'ready' ? 'Połącz ponownie' : 'Połącz z Discordem';
+  if (d && d.clientId && !$('inDId').value) $('inDId').value = d.clientId;
+  $('inDSecret').placeholder = d && d.hasSecret ? 'Zapisany (wpisz, żeby zmienić)' : 'Client Secret';
+  if (live.nerr && cfg.notif && cfg.notif !== 'off') { $('nStatus').textContent = 'Nie czytam powiadomień: ' + live.nerr; $('nStatus').classList.add('bad'); }
+  else { $('nStatus').textContent = ''; $('nStatus').classList.remove('bad'); }
+}
+$('btnDConnect').onclick = async () => {
+  const id = $('inDId').value.trim().replace(/\s/g, ''), sec = $('inDSecret').value.trim();
+  if (!/^\d{15,22}$/.test(id)) { $('dStatus').textContent = 'Client ID to sam numer (Application ID) z Discord Developer Portal.'; $('dStatus').classList.add('bad'); return; }
+  if (!sec && !(live.d && live.d.hasSecret)) { $('dStatus').textContent = 'Wklej też Client Secret.'; $('dStatus').classList.add('bad'); return; }
+  $('btnDConnect').disabled = true;
+  try {
+    const r = await api('/discord/setup', {clientId: id, clientSecret: sec});
+    if (r && r.ok === false) throw new Error(r.error);
+    live.d = r; $('inDSecret').value = '';
+    if (!cfg.discordOn) {
+      cfg.discordOn = true;
+      const e = layout.find(x => x.id === 'discord');
+      if (e && !e.on) { e.on = true; layout.splice(layout.indexOf(e), 1); layout.push(e); applyLayout(); cfg.layout = layout.map(x => ({id: x.id, on: x.on, size: x.size})); }
+      await saveCfg().catch(() => {});
+    }
+    renderDiscordSetup(); pollLive();
+  } catch (e) { $('dStatus').textContent = 'Nie połączyłem: ' + niceErr(e); $('dStatus').classList.add('bad'); }
+  finally { $('btnDConnect').disabled = false; }
+};
+$('btnDStop').onclick = async () => {
+  try { await api('/discord/stop', {forget: true}); } catch {}
+  cfg.discordOn = false; saveCfg().catch(() => {});
+  if (live.d) { live.d.status = 'off'; live.d.call = null; }
+  renderDiscordSetup(); renderCall(); renderIsland(); if (islandOn) islandApply();
+};
 
 // ---------- aktualizacje z GitHuba ----------
 let updInfo = null, updSkip = null, updPoll = null;
@@ -1182,6 +1502,7 @@ const WIDGETS = [
   {id: 'maxp', name: 'Graczy na serwer', desc: 'Limit z ustawień gry', def: 'S'},
   {id: 'hourly', name: 'Wykres godzinowy', desc: 'Gracze w ostatnich 24 h', def: 'L'},
   {id: 'music', name: 'Muzyka', desc: 'Co gra w Windows, z przyciskami', def: 'L'},
+  {id: 'discord', name: 'Rozmowa na Discordzie', desc: 'Kanał, osoby i czas rozmowy, widać tylko w trakcie', def: 'L'},
   {id: 'dau', name: 'Gracze dziennie', desc: 'Wymaga klucza API', def: 'S'},
   {id: 'rev', name: 'Robux dziennie', desc: 'Wymaga klucza API', def: 'S'},
   {id: 'd1', name: 'Retencja D1', desc: 'Wymaga klucza API', def: 'S'},
@@ -1191,7 +1512,7 @@ const WIDGETS = [
 const SIZES = ['S', 'M', 'L'], SIZE_NAME = {S: 'Mały', M: 'Średni', L: 'Duży'};
 let layout = [], editing = false, lp = null, drag = null;
 function defLayout() {
-  return WIDGETS.map(w => ({id: w.id, on: w.id === 'music' ? cfg.music !== false : ANA.includes(w.id) ? !!cfg.apiKey : true, size: w.def}));
+  return WIDGETS.map(w => ({id: w.id, on: w.id === 'music' ? cfg.music !== false : w.id === 'discord' ? !!cfg.discordOn : ANA.includes(w.id) ? !!cfg.apiKey : true, size: w.def}));
 }
 function initLayout() {
   const def = defLayout(), known = new Set(WIDGETS.map(w => w.id)), seen = new Set();
@@ -1359,6 +1680,9 @@ async function openSettings() {
   $('inGame').value = cfg.placeId ? 'https://www.roblox.com/games/' + cfg.placeId : '';
   segSet('every', cfg.every); segSet('days', cfg.days);
   $('inKey').value = cfg.apiKey;
+  segSet('notif', cfg.notif || 'off'); $('inNHide').checked = !!cfg.notifHide;
+  $('inDSecret').value = '';
+  renderDiscordSetup(); if (cfg.discordOn) nextLive(300);
   $('setErr').textContent = '';
   try { $('inAuto').checked = !!(await api('/state')).autostart; } catch {}
   const rc = $('recent'); rc.innerHTML = '';
@@ -1381,6 +1705,7 @@ async function saveSettings() {
   if (!cfg.apiKey && $('inKey').value.trim()) for (const e of layout) if (ANA.includes(e.id)) e.on = true;
   cfg.apiKey = $('inKey').value.trim().replace(/[\r\n]/g, '');
   cfg.layout = layout; cfg.music = isOn('music');
+  cfg.notif = segGet('notif') || 'off'; cfg.notifHide = $('inNHide').checked;
   if (!cfg.games.some(g => g.placeId === pid)) cfg.games.unshift({placeId: pid, name: ''});
   cfg.games = cfg.games.slice(0, 8);
   const gameChanged = pid !== cfg.placeId;
@@ -1390,6 +1715,7 @@ async function saveSettings() {
   $('sheet').classList.remove('on');
   hideGate();
   applyLayout();
+  if (liveWanted()) pollLive(); else clearTimeout(liveT);
   if (gameChanged) resetGame();
   schedule();
   await refresh();
@@ -1450,6 +1776,7 @@ setInterval(() => api('/ping').catch(() => {}), 20000);
   setInterval(() => checkUpdate(false), 3 * 3600e3);
   setTimeout(applyWindow, 1200);
   setupMusic();
+  if (liveWanted()) pollLive();
   if (!cfg.placeId) { showFirstRun(); return; }
   if (cfg.island && WV) enterIsland(true);
   schedule();

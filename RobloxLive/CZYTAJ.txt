@@ -1,4 +1,4 @@
-﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.6.3)
+﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.7.0)
 
 Uruchomienie:
 1. Zamknij poprzednią wersję widgetu, jeśli jest otwarta.
@@ -25,6 +25,21 @@ Obsługa:
   Pigułka pokazuje, co gra, i ile zostało do końca utworu. Gdy nic nie gra, pokazuje liczbę graczy.
   Najedź na nią myszą, a urośnie: okładka, pasek postępu, poprzedni, pauza, następny.
   Kliknij pigułkę (poza przyciskami), żeby wrócić do całego widgetu. Widget pamięta, czy był wyspą.
+- Powiadomienia (Ustawienia > Powiadomienia na widgecie: Wyłączone, Tylko Discord, Wszystkie):
+  gdy przyjdzie powiadomienie, wyspa na chwilę się rozszerza i pokazuje aplikację, nadawcę i treść.
+  W zwykłym widgecie u góry wysuwa się pasek. Kliknięcie go chowa. "Ukryj treść wiadomości" pokazuje tylko, kto pisze.
+  Widget czyta historię powiadomień Windows na tym komputerze, tylko do odczytu, i nic nie wysyła dalej.
+  Powiadomienia danej aplikacji muszą być włączone w Windows (Ustawienia > System > Powiadomienia).
+- Rozmowy na Discordzie: widget pokazuje kanał albo rozmowę, w której jesteś, serwer, osoby (zielona obwódka
+  przy tym, kto mówi) i czas rozmowy. Na wyspie rozmowa zastępuje muzykę, dopóki trwa. Kafelek "Rozmowa na Discordzie"
+  pojawia się tylko w trakcie rozmowy. Nie odbiera ani nie rozłącza połączeń, bo Discord na to nie pozwala.
+  Jak włączyć (około 2 minuty):
+  1. Wejdź na discord.com/developers/applications i kliknij New Application (nazwa dowolna).
+  2. Skopiuj Application ID ze strony General Information.
+  3. W OAuth2 kliknij Reset Secret i skopiuj Client Secret.
+  4. W OAuth2 > Redirects dodaj http://localhost i zapisz.
+  5. Jeśli Discord odmówi dostępu, w App Testers dodaj swoje konto i zaakceptuj zaproszenie.
+  6. W ustawieniach widgetu wklej oba, kliknij "Połącz z Discordem" i zatwierdź okienko w aplikacji Discord.
 - Własny układ (tryb edycji): przytrzymaj dowolny panel przez pół sekundy. Panele zaczną się lekko trząść:
   * przeciągnij panel w inne miejsce, żeby zmienić kolejność,
   * czerwony przycisk "−" chowa panel,
@@ -52,9 +67,15 @@ Jak to działa:
   Gdyby WebView2 nie ruszył, widget otworzy się jak wcześniej w oknie Edge.
 - Ustawienia: %APPDATA%\RobloxLive\config.json, pozycja okna: window.json, historia graczy: folder history, log błędów: log.txt
 
+Bezpieczeństwo:
+- Klucz API jest opcjonalny. Gracze, wizyty, polubienia, zmiany z 24 h i wykres działają bez niego.
+- Najlepiej utwórz osobny klucz tylko do odczytu analityki jednej gry, bez uprawnień do zmieniania czegokolwiek.
+- Klucz, Client Secret Discorda i token logowania są zapisane zaszyfrowane przez Windows (DPAPI) dla Twojego konta.
+  Klucz idzie tylko do apis.roblox.com, dane Discorda tylko do discord.com. Kod jest otwarty na GitHubie.
+
 Lejki i analityka:
 - Potrzebny klucz API Open Cloud z Creator Hub, z dodaną grą i uprawnieniem universe.analytics:read.
   Wklej go w ustawieniach widgetu. Kafelki analityki (gracze dziennie, Robux, retencja, sesja, lejek)
   włączysz w "+ Widgety".
 
-Usunięcie: wyłącz autostart w ustawieniach, usuń ten folder, skróty i folder %APPDATA%\RobloxLive.
+Usunięcie: wyłącz autostart w ustawieniach, rozłącz Discorda, usuń ten folder, skróty i folder %APPDATA%\RobloxLive.

@@ -1,6 +1,6 @@
 {
-  "version": "1.6.3",
+  "version": "1.7.0",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "5e8f37b37247b42d26acdfb22245f41ffb0a0dee270793804175a6e9164387a9",
-  "notes": "Lżejsza aplikacja (rzadsze pytanie o muzykę, bez animacji w tle), ikona przy zegarze zamiast paska zadań, bez okna PowerShella, szklana wyspa, mniejsze ustawienia, prostszy wygląd."
+  "sha256": "f9831388d12b881462729f0b9fad5c7cd93541d01c5fa553b72b1ebb0feb12e6",
+  "notes": "Powiadomienia na wyspie (np. z Discorda), rozmowy na Discordzie z osobami i czasem rozmowy, klucz API zaszyfrowany na dysku, naprawione sprawdzanie aktualizacji."
 }

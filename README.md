@@ -2,7 +2,7 @@
 
 A small desktop widget for Windows 11 that shows live stats for any Roblox experience: players online right now, visits, favorites, likes and max players per server. With an optional Open Cloud API key it also shows daily active users, daily Robux revenue, D1 retention, average session length and your analytics funnels.
 
-It also shows what went up or down in the last 24 hours (green +X, red −X), a chart of players by hour, and what music is playing on your PC with play/pause and skip buttons.
+It also shows what went up or down in the last 24 hours (green +X, red −X), a chart of players by hour, what music is playing on your PC with play/pause and skip buttons, your notifications (for example Discord messages), and the Discord voice call you are in with who is talking and how long it has lasted.
 
 It uses a frosted "liquid glass" look, has no Windows title bar, can be pinned on top of other windows, and its layout adapts as you resize it.
 
@@ -21,10 +21,11 @@ Nothing is installed. To remove it, turn off "start with Windows" in the setting
 - **Move:** drag the top bar with the game name.
 - **Resize:** drag any edge or the bottom-right corner. Narrow windows get 2 columns of tiles, wide ones 4.
 - **Edit the layout:** press and hold any panel for half a second. Drag panels to reorder them, hide one with **−**, switch its size between small, medium and large, and use **+ Widgets** to turn widgets on or off. The layout is saved.
-- **Island:** click the music tile or the pill button in the top bar. The widget melts into a small black pill in the top-right corner of the screen (like the iPhone's Dynamic Island) showing the current song and the time left, or the live player count when nothing plays. Hover to expand it with cover art, progress and media buttons; click it to get the full widget back.
+- **Island:** click the music tile or the pill button in the top bar. The widget melts into a small pill at the top centre of the screen (like the iPhone's Dynamic Island) showing the current song and the time left, or the live player count when nothing plays. Hover to expand it with cover art, progress and media buttons; click it to get the full widget back.
 - **Pin:** the pin button keeps the widget above other windows.
 - **Refresh:** click the bottom bar or press F5. It also refreshes on its own every 30 s to 5 min.
-- **Settings:** switch games, refresh interval, API key, funnel, start with Windows, desktop and Start menu shortcuts.
+- **Tray icon:** the widget has no taskbar button. Its icon sits next to the clock; click it to hide or show the widget, right-click for the menu.
+- **Settings:** switch games, refresh interval, API key, funnel, notifications, Discord, start with Windows, desktop and Start menu shortcuts.
 
 Position, size, pin state, layout and island mode are remembered between runs.
 
@@ -42,12 +43,42 @@ With an Open Cloud API key, the hourly chart is filled straight away from Roblox
 
 Create an Open Cloud API key in the Creator Hub with the `universe.analytics:read` permission and add your experience to it. Paste it in the widget's settings. Funnels appear once your game logs funnel steps with `AnalyticsService:LogOnboardingFunnelStepEvent` or `LogFunnelStepEvent`.
 
+## Notifications on the widget (optional, off by default)
+
+In Settings, choose **Only Discord** or **All** under notifications. When a notification arrives, the island widens for a few seconds and shows the app, the sender and the message; in the full widget a banner slides in at the top. Click it to dismiss. **Hide message text** shows only who wrote.
+
+The widget reads your own Windows notification history (`%LOCALAPPDATA%\Microsoft\Windows\Notifications\wpndatabase.db`) read-only, through Windows' built-in SQLite (`winsqlite3.dll`). It only sees notifications that Windows itself shows, so the app's notifications must be turned on in Windows. Nothing is sent anywhere.
+
+## Discord voice calls (optional)
+
+The widget can show the voice channel or call you are in, the server, who is in it (with a green ring on whoever is talking) and how long the call has lasted. On the island the call replaces the song while it lasts.
+
+It talks to the Discord app on your PC through Discord's official local RPC, using a Discord application that you create yourself:
+
+1. Open <https://discord.com/developers/applications> and click **New Application** (any name).
+2. Copy the **Application ID** from General Information.
+3. Under **OAuth2**, click **Reset Secret** and copy the **Client Secret**.
+4. Under **OAuth2 → Redirects**, add `http://localhost` and save.
+5. If Discord refuses access, add your own account under **App Testers** and accept the invite.
+6. In the widget's Settings, paste both, click **Connect to Discord** and approve the prompt in the Discord app.
+
+It cannot answer or decline calls: Discord's RPC has no way to do that. Discord limits RPC to approved apps and their testers, so this is meant for your own use.
+
+## Security and privacy
+
+- **The API key is optional.** Players online, visits, favorites, likes, the 24-hour changes and the hourly chart all work without it. The key only adds Open Cloud analytics and fills the hourly chart straight away.
+- **Make it read-only.** In the [Creator Hub](https://create.roblox.com/dashboard/credentials), create a new API key just for this widget. Add only the analytics API system, choose only the one experience, and give it read access only, nothing that can change your game. If Roblox asks for allowed IP addresses, your own public IP is the safest choice. You can set an expiry date and revoke the key at any time.
+- **It stays on your PC.** The key is saved in `%APPDATA%\RobloxLive\config.json`, encrypted with Windows DPAPI for your Windows account, so another user or a copied file can't read it. It is sent only to `apis.roblox.com`. The local server listens on `localhost` only, needs a random per-run token, and forwards requests only to Roblox hosts.
+- **Discord secrets** (Client Secret and the login token) are encrypted the same way in `%APPDATA%\RobloxLive\discord.json` and are sent only to `discord.com` to log in. Disconnect in Settings to delete the token.
+- **Notifications** are read locally and never leave your PC.
+- **It's open source.** Everything the app does is in `RobloxLive.ps1` and `index.html` in this repository, so anyone can check it. The updater only downloads from this repository and checks the SHA-256 before replacing files.
+
 ## How it works
 
 - `RobloxLive.ps1` (Windows PowerShell 5.1, built into Windows) starts a tiny HTTP server bound to `localhost` only, protected by a random token for each run. It forwards requests only to `apis.roblox.com`, `games.roblox.com`, `thumbnails.roblox.com` and `*.rbxcdn.com`.
 - The window is a borderless WinForms form hosting WebView2, the Edge engine that ships with Windows 11. If WebView2 can't start, the widget falls back to an Edge app window.
 - Public stats come from Roblox's public web endpoints and need no account. Analytics use the Open Cloud Analytics Query API.
-- Your settings and API key are stored only on your PC in `%APPDATA%\RobloxLive\config.json`. The key is sent only to `apis.roblox.com`. Errors are logged to `%APPDATA%\RobloxLive\log.txt`.
+- Your settings are stored only on your PC in `%APPDATA%\RobloxLive\config.json`, with the API key encrypted (see Security and privacy). Errors are logged to `%APPDATA%\RobloxLive\log.txt`.
 
 ## Repository layout
 
@@ -73,7 +104,7 @@ Widget na pulpit Windows 11 ze statystykami dowolnej gry Roblox na żywo: ilu gr
 2. Kliknij dwa razy `Roblox Live.cmd`. Jeśli pojawi się „Windows ochronił ten komputer”, wybierz „Więcej informacji”, potem „Uruchom mimo to”.
 3. Przy pierwszym uruchomieniu wklej link do swojej gry.
 
-Okno przesuwasz za górny pasek, rozmiar zmieniasz za krawędzie, pinezka trzyma widget na wierzchu. Przytrzymaj panel, żeby zmienić układ. Kliknij kafelek z muzyką, żeby zamienić widget w wyspę w rogu ekranu. Nowe wersje widget pobiera sam po kliknięciu UPDATE. Ustawienia i klucz API zostają tylko na Twoim komputerze. Projekt nie jest powiązany z Roblox Corporation.
+Okno przesuwasz za górny pasek, rozmiar zmieniasz za krawędzie, pinezka trzyma widget na wierzchu. Przytrzymaj panel, żeby zmienić układ. Kliknij kafelek z muzyką, żeby zamienić widget w wyspę u góry ekranu. Wyspa pokazuje też powiadomienia (np. z Discorda) i rozmowę na Discordzie z czasem trwania. Nowe wersje widget pobiera sam po kliknięciu UPDATE. Klucz API jest opcjonalny, zapisany na Twoim komputerze w postaci zaszyfrowanej przez Windows i wysyłany tylko do Roblox; najlepiej utwórz klucz tylko do odczytu analityki jednej gry. Projekt nie jest powiązany z Roblox Corporation.
 
 ## License
 

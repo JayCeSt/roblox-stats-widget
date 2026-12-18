@@ -114,13 +114,624 @@ Log "start port=$port"
 
 $http = New-Object System.Net.Http.HttpClient
 $http.Timeout = [TimeSpan]::FromSeconds(25)
-$AppVersion = '1.6.3'
+$AppVersion = '1.7.0'
 $http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
 $allowedHosts = @('apis.roblox.com', 'games.roblox.com', 'thumbnails.roblox.com')
 $script:pending = New-Object System.Collections.ArrayList
 $script:ctxTask = $listener.GetContextAsync()
 $script:lastReq = Get-Date
 $script:form = $null
+
+# Klucz API i sekret Discorda trzymamy na dysku zaszyfrowane przez Windows (DPAPI, tylko ten uzytkownik).
+Add-Type -AssemblyName System.Security
+$secSalt = [Text.Encoding]::UTF8.GetBytes('RobloxLive.v1')
+function Protect-Str([string]$t) {
+  if (-not $t) { return '' }
+  return [Convert]::ToBase64String([Security.Cryptography.ProtectedData]::Protect([Text.Encoding]::UTF8.GetBytes($t), $secSalt, 'CurrentUser'))
+}
+function Unprotect-Str([string]$e) {
+  if (-not $e) { return '' }
+  try { return [Text.Encoding]::UTF8.GetString([Security.Cryptography.ProtectedData]::Unprotect([Convert]::FromBase64String($e), $secSalt, 'CurrentUser')) } catch { return '' }
+}
+function Get-ApiKey {
+  $c = Read-Json $cfgPath
+  if (-not $c) { return '' }
+  if ($c.apiKeyEnc) { return (Unprotect-Str ([string]$c.apiKeyEnc)) }
+  return [string]$c.apiKey
+}
+function Save-Config($obj) {
+  $key = [string]$obj.apiKey
+  $obj | Add-Member -NotePropertyName apiKeyEnc -NotePropertyValue (Protect-Str $key) -Force
+  $obj | Add-Member -NotePropertyName apiKey -NotePropertyValue '' -Force
+  ($obj | ConvertTo-Json -Depth 6) | Set-Content -Path $cfgPath -Encoding UTF8
+}
+function Get-ConfigForPage {
+  if (-not (Test-Path $cfgPath)) { return '{}' }
+  $c = Read-Json $cfgPath
+  if (-not $c) { return '{}' }
+  if ($c.apiKey -and -not $c.apiKeyEnc) { try { Save-Config $c; $c = Read-Json $cfgPath; Log 'klucz API zaszyfrowany' } catch { Log ('szyfrowanie klucza: ' + $_.Exception.Message) } }
+  $key = if ($c.apiKeyEnc) { Unprotect-Str ([string]$c.apiKeyEnc) } else { [string]$c.apiKey }
+  $c | Add-Member -NotePropertyName apiKey -NotePropertyValue $key -Force
+  $c.PSObject.Properties.Remove('apiKeyEnc')
+  return ($c | ConvertTo-Json -Compress -Depth 6)
+}
+
+# Powiadomienia (historia powiadomien Windows, tylko odczyt) i rozmowy z Discorda (oficjalne lokalne RPC).
+$rlExtraCs = @'
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Pipes;
+using System.Net;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Web.Script.Serialization;
+using System.Xml;
+
+public static class RLSec {
+  static readonly byte[] Salt = Encoding.UTF8.GetBytes("RobloxLive.v1");
+  public static string Protect(string plain) {
+    if (string.IsNullOrEmpty(plain)) return "";
+    byte[] b = ProtectedData.Protect(Encoding.UTF8.GetBytes(plain), Salt, DataProtectionScope.CurrentUser);
+    return Convert.ToBase64String(b);
+  }
+  public static string Unprotect(string enc) {
+    if (string.IsNullOrEmpty(enc)) return "";
+    try {
+      byte[] b = ProtectedData.Unprotect(Convert.FromBase64String(enc), Salt, DataProtectionScope.CurrentUser);
+      return Encoding.UTF8.GetString(b);
+    } catch { return ""; }
+  }
+}
+
+// Reads new toasts from the user's own Windows notification history (read-only).
+public static class RLNotif {
+  const int SQLITE_OK = 0, SQLITE_ROW = 100, OPEN_READONLY = 1;
+  [DllImport("winsqlite3.dll", EntryPoint = "sqlite3_open_v2", CallingConvention = CallingConvention.StdCall)]
+  static extern int Open(byte[] file, out IntPtr db, int flags, IntPtr vfs);
+  [DllImport("winsqlite3.dll", EntryPoint = "sqlite3_close_v2", CallingConvention = CallingConvention.StdCall)]
+  static extern int Close(IntPtr db);
+  [DllImport("winsqlite3.dll", EntryPoint = "sqlite3_busy_timeout", CallingConvention = CallingConvention.StdCall)]
+  static extern int BusyTimeout(IntPtr db, int ms);
+  [DllImport("winsqlite3.dll", EntryPoint = "sqlite3_prepare_v2", CallingConvention = CallingConvention.StdCall)]
+  static extern int Prepare(IntPtr db, byte[] sql, int n, out IntPtr st, IntPtr tail);
+  [DllImport("winsqlite3.dll", EntryPoint = "sqlite3_bind_int64", CallingConvention = CallingConvention.StdCall)]
+  static extern int BindInt64(IntPtr st, int i, long v);
+  [DllImport("winsqlite3.dll", EntryPoint = "sqlite3_step", CallingConvention = CallingConvention.StdCall)]
+  static extern int Step(IntPtr st);
+  [DllImport("winsqlite3.dll", EntryPoint = "sqlite3_column_int64", CallingConvention = CallingConvention.StdCall)]
+  static extern long ColInt64(IntPtr st, int i);
+  [DllImport("winsqlite3.dll", EntryPoint = "sqlite3_column_blob", CallingConvention = CallingConvention.StdCall)]
+  static extern IntPtr ColBlob(IntPtr st, int i);
+  [DllImport("winsqlite3.dll", EntryPoint = "sqlite3_column_bytes", CallingConvention = CallingConvention.StdCall)]
+  static extern int ColBytes(IntPtr st, int i);
+  [DllImport("winsqlite3.dll", EntryPoint = "sqlite3_finalize", CallingConvention = CallingConvention.StdCall)]
+  static extern int Finalize(IntPtr st);
+  [DllImport("winsqlite3.dll", EntryPoint = "sqlite3_errmsg", CallingConvention = CallingConvention.StdCall)]
+  static extern IntPtr ErrMsg(IntPtr db);
+
+  static long lastId = -1;
+  static DateTime lastDb = DateTime.MinValue, lastWal = DateTime.MinValue;
+  static string lastErr = "";
+  public static string LastError { get { return lastErr; } }
+
+  static string DbPath {
+    get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Microsoft\Windows\Notifications\wpndatabase.db"); }
+  }
+  static byte[] Z(string s) { return Encoding.UTF8.GetBytes(s + "\0"); }
+  static byte[] Blob(IntPtr st, int i) {
+    int n = ColBytes(st, i); IntPtr p = ColBlob(st, i);
+    byte[] b = new byte[n > 0 ? n : 0];
+    if (n > 0 && p != IntPtr.Zero) Marshal.Copy(p, b, 0, n);
+    return b;
+  }
+  static string Txt(IntPtr st, int i) {
+    byte[] b = Blob(st, i);
+    if (b.Length >= 2 && ((b[0] == 0xFF && b[1] == 0xFE) || (b[1] == 0 && b[0] != 0))) return Encoding.Unicode.GetString(b);
+    return Encoding.UTF8.GetString(b);
+  }
+
+  // Returns a list of new toasts since the last call. The first call only remembers where it is.
+  public static List<Dictionary<string, object>> Poll() {
+    List<Dictionary<string, object>> res = new List<Dictionary<string, object>>();
+    string path = DbPath;
+    if (!File.Exists(path)) { lastErr = "brak pliku historii powiadomień"; return res; }
+    DateTime d = File.GetLastWriteTimeUtc(path);
+    DateTime w = File.Exists(path + "-wal") ? File.GetLastWriteTimeUtc(path + "-wal") : DateTime.MinValue;
+    if (lastId >= 0 && d == lastDb && w == lastWal) return res;
+    IntPtr db = IntPtr.Zero, st = IntPtr.Zero;
+    try {
+      if (Open(Z(path), out db, OPEN_READONLY, IntPtr.Zero) != SQLITE_OK) {
+        lastErr = db != IntPtr.Zero ? Marshal.PtrToStringAnsi(ErrMsg(db)) : "nie mogę otworzyć historii powiadomień";
+        return res;
+      }
+      BusyTimeout(db, 400);
+      string sql = lastId < 0
+        ? "SELECT IFNULL(MAX(Id),0) FROM Notification"
+        : "SELECT n.Id, n.ArrivalTime, h.PrimaryId, n.Payload FROM Notification n JOIN NotificationHandler h ON h.RecordId = n.HandlerId WHERE n.Type = 'toast' AND n.Id > ? ORDER BY n.Id LIMIT 20";
+      if (Prepare(db, Z(sql), -1, out st, IntPtr.Zero) != SQLITE_OK) { lastErr = Marshal.PtrToStringAnsi(ErrMsg(db)); return res; }
+      if (lastId < 0) {
+        if (Step(st) == SQLITE_ROW) lastId = ColInt64(st, 0);
+      } else {
+        BindInt64(st, 1, lastId);
+        while (Step(st) == SQLITE_ROW) {
+          long id = ColInt64(st, 0);
+          if (id > lastId) lastId = id;
+          Dictionary<string, object> it = new Dictionary<string, object>();
+          it["id"] = id;
+          long ft = ColInt64(st, 1);
+          long ms = 0;
+          try { ms = (long)(DateTime.FromFileTimeUtc(ft) - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds; } catch { }
+          it["t"] = ms;
+          it["app"] = Txt(st, 2);
+          string[] tb = ParseToast(Txt(st, 3));
+          it["title"] = tb[0]; it["body"] = tb[1];
+          if (tb[0].Length > 0 || tb[1].Length > 0) res.Add(it);
+        }
+      }
+      lastDb = d; lastWal = w; lastErr = "";
+    } catch (Exception e) {
+      lastErr = e.Message;
+    } finally {
+      if (st != IntPtr.Zero) Finalize(st);
+      if (db != IntPtr.Zero) Close(db);
+    }
+    return res;
+  }
+
+  public static string[] ParseToast(string xml) {
+    string title = "", body = "";
+    try {
+      int i = xml.IndexOf('<');
+      if (i > 0) xml = xml.Substring(i);
+      XmlDocument doc = new XmlDocument();
+      doc.XmlResolver = null;
+      doc.LoadXml(xml.TrimEnd('\0'));
+      List<string> parts = new List<string>();
+      foreach (XmlNode n in doc.GetElementsByTagName("text")) {
+        string s = (n.InnerText ?? "").Trim();
+        if (s.Length > 0) parts.Add(s);
+      }
+      if (parts.Count > 0) title = parts[0];
+      if (parts.Count > 1) body = string.Join(" · ", parts.GetRange(1, parts.Count - 1).ToArray());
+    } catch { }
+    if (title.Length > 140) title = title.Substring(0, 140);
+    if (body.Length > 300) body = body.Substring(0, 300);
+    return new string[] { title, body };
+  }
+}
+
+// Talks to the Discord desktop app over its official local RPC pipe, using the user's own Discord application.
+public static class RLDiscord {
+  static readonly object L = new object();
+  static string cfgPath = "";
+  static string clientId = "", secret = "", access = "", refresh = "";
+  static long expires = 0;
+  static Thread worker;
+  static volatile bool running;
+  static NamedPipeClientStream pipe;
+  static JavaScriptSerializer js = new JavaScriptSerializer();
+
+  public static string Status = "off";   // off, setup, waiting, auth, ready, error
+  public static string Error = "";
+  public static string UserName = "";
+  static string chanId = "", chanName = "", guildId = "", guildName = "";
+  static int chanType = 0;
+  static DateTime chanSince = DateTime.MinValue;
+  static Dictionary<string, Dictionary<string, object>> people = new Dictionary<string, Dictionary<string, object>>();
+  static List<Dictionary<string, object>> notes = new List<Dictionary<string, object>>();
+  static long noteSeq = 0;
+  static Dictionary<string, string> pending = new Dictionary<string, string>();
+  const string Scopes = "rpc rpc.voice.read rpc.notifications.read identify";
+  const string Redirect = "http://localhost";
+
+  public static void Init(string path) {
+    cfgPath = path;
+    try {
+      if (!File.Exists(path)) return;
+      Dictionary<string, object> c = js.Deserialize<Dictionary<string, object>>(File.ReadAllText(path, Encoding.UTF8));
+      clientId = S(c, "clientId");
+      secret = RLSec.Unprotect(S(c, "secret"));
+      access = RLSec.Unprotect(S(c, "access"));
+      refresh = RLSec.Unprotect(S(c, "refresh"));
+      long.TryParse(S(c, "expires"), out expires);
+      if (S(c, "enabled") == "True" && clientId.Length > 0 && secret.Length > 0) Start();
+    } catch (Exception e) { Error = e.Message; }
+  }
+
+  static void Save(bool enabled) {
+    try {
+      Dictionary<string, object> c = new Dictionary<string, object>();
+      c["clientId"] = clientId;
+      c["secret"] = RLSec.Protect(secret);
+      c["access"] = RLSec.Protect(access);
+      c["refresh"] = RLSec.Protect(refresh);
+      c["expires"] = expires.ToString();
+      c["enabled"] = enabled ? "True" : "False";
+      File.WriteAllText(cfgPath, js.Serialize(c), new UTF8Encoding(false));
+    } catch (Exception e) { Error = e.Message; }
+  }
+
+  public static bool HasSecret { get { return secret.Length > 0; } }
+  public static string ClientId { get { return clientId; } }
+
+  public static void Setup(string id, string sec) {
+    id = (id ?? "").Trim(); sec = (sec ?? "").Trim();
+    bool changed = id != clientId || (sec.Length > 0 && sec != secret);
+    clientId = id;
+    if (sec.Length > 0) secret = sec;
+    if (changed) { access = ""; refresh = ""; expires = 0; }
+    Save(running);
+  }
+
+  public static void Start() {
+    if (clientId.Length == 0 || secret.Length == 0) { Status = "setup"; return; }
+    if (running) return;
+    running = true; Error = "";
+    Save(true);
+    worker = new Thread(Loop);
+    worker.IsBackground = true;
+    worker.Name = "RLDiscord";
+    worker.Start();
+  }
+
+  public static void Stop(bool forget) {
+    running = false;
+    ClosePipe();
+    lock (L) { ClearChannel(); }
+    Status = "off";
+    if (forget) { access = ""; refresh = ""; expires = 0; }
+    Save(false);
+  }
+
+  static void ClosePipe() {
+    NamedPipeClientStream p = pipe; pipe = null;
+    if (p != null) { try { p.Dispose(); } catch { } }
+  }
+
+  static string S(Dictionary<string, object> d, string k) {
+    object v; if (d == null || !d.TryGetValue(k, out v) || v == null) return "";
+    return Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture);
+  }
+  static Dictionary<string, object> D(Dictionary<string, object> d, string k) {
+    object v; if (d == null || !d.TryGetValue(k, out v)) return null;
+    return v as Dictionary<string, object>;
+  }
+  static bool B(Dictionary<string, object> d, string k) {
+    object v; if (d == null || !d.TryGetValue(k, out v) || v == null) return false;
+    return v is bool && (bool)v;
+  }
+
+  static void Loop() {
+    int wait = 2000;
+    while (running) {
+      try {
+        Status = "waiting";
+        if (!Connect()) { Sleep(wait); wait = Math.Min(wait * 2, 15000); continue; }
+        wait = 2000;
+        Read();
+      } catch (Exception e) {
+        if (running) Error = e.Message;
+      }
+      ClosePipe();
+      lock (L) { ClearChannel(); }
+      if (running) { if (Status != "error") Status = "waiting"; Sleep(3000); }
+    }
+  }
+
+  static void Sleep(int ms) { for (int i = 0; i < ms / 200 && running; i++) Thread.Sleep(200); }
+
+  static bool Connect() {
+    for (int i = 0; i < 10; i++) {
+      NamedPipeClientStream p = new NamedPipeClientStream(".", "discord-ipc-" + i, PipeDirection.InOut, PipeOptions.None);
+      try { p.Connect(250); } catch { p.Dispose(); continue; }
+      pipe = p;
+      Dictionary<string, object> hs = new Dictionary<string, object>();
+      hs["v"] = 1; hs["client_id"] = clientId;
+      Write(0, hs);
+      return true;
+    }
+    return false;
+  }
+
+  static void Write(int op, Dictionary<string, object> msg) {
+    NamedPipeClientStream p = pipe;
+    if (p == null) return;
+    byte[] body = Encoding.UTF8.GetBytes(js.Serialize(msg));
+    byte[] buf = new byte[8 + body.Length];
+    BitConverter.GetBytes(op).CopyTo(buf, 0);
+    BitConverter.GetBytes(body.Length).CopyTo(buf, 4);
+    body.CopyTo(buf, 8);
+    lock (L) { p.Write(buf, 0, buf.Length); p.Flush(); }
+  }
+
+  static void Cmd(string cmd, Dictionary<string, object> args, string evt, string tag) {
+    Dictionary<string, object> m = new Dictionary<string, object>();
+    string nonce = Guid.NewGuid().ToString();
+    m["cmd"] = cmd; m["nonce"] = nonce;
+    m["args"] = args ?? new Dictionary<string, object>();
+    if (evt != null) m["evt"] = evt;
+    if (tag != null) lock (L) { pending[nonce] = tag; }
+    Write(1, m);
+  }
+  static Dictionary<string, object> A(string k, object v) { Dictionary<string, object> d = new Dictionary<string, object>(); d[k] = v; return d; }
+
+  static bool ReadAll(byte[] b) {
+    int got = 0;
+    while (got < b.Length) {
+      NamedPipeClientStream p = pipe;
+      if (p == null) return false;
+      int n = p.Read(b, got, b.Length - got);
+      if (n <= 0) return false;
+      got += n;
+    }
+    return true;
+  }
+
+  static void Read() {
+    byte[] head = new byte[8];
+    while (running && ReadAll(head)) {
+      int op = BitConverter.ToInt32(head, 0), len = BitConverter.ToInt32(head, 4);
+      if (len < 0 || len > 4 * 1024 * 1024) throw new IOException("zła ramka");
+      byte[] body = new byte[len];
+      if (!ReadAll(body)) break;
+      string text = Encoding.UTF8.GetString(body);
+      if (op == 3) { NamedPipeClientStream p = pipe; if (p != null) { byte[] pong = new byte[8 + len]; BitConverter.GetBytes(4).CopyTo(pong, 0); BitConverter.GetBytes(len).CopyTo(pong, 4); body.CopyTo(pong, 8); lock (L) { p.Write(pong, 0, pong.Length); p.Flush(); } } continue; }
+      if (op == 2) {
+        Dictionary<string, object> c = null; try { c = js.Deserialize<Dictionary<string, object>>(text); } catch { }
+        Status = "error"; Error = Explain(S(c, "code"), S(c, "message"));
+        if (S(c, "code") == "4000" || S(c, "message").ToLower().Contains("client id")) running = false;
+        break;
+      }
+      if (op != 1) continue;
+      Dictionary<string, object> m = js.Deserialize<Dictionary<string, object>>(text);
+      try { Handle(m); } catch (Exception e) { Error = e.Message; }
+    }
+  }
+
+  static string Explain(string code, string msg) {
+    if (code == "4000" || msg.ToLower().Contains("invalid client")) return "Discord nie zna tego Client ID. Sprawdź, czy jest skopiowany w całości.";
+    if (code == "5000" || msg.ToLower().Contains("denied") || msg.ToLower().Contains("cancel")) return "Połączenie odrzucone w Discordzie.";
+    if (code == "4006" || msg.ToLower().Contains("scope")) return "Discord nie dał dostępu do rozmów. Dodaj siebie jako testera aplikacji (App Testers) i spróbuj ponownie.";
+    return msg.Length > 0 ? "Discord: " + msg : "Discord zamknął połączenie.";
+  }
+
+  static void Handle(Dictionary<string, object> m) {
+    string cmd = S(m, "cmd"), evt = S(m, "evt"), nonce = S(m, "nonce");
+    Dictionary<string, object> data = D(m, "data");
+    string tag = null;
+    if (nonce.Length > 0) lock (L) { if (pending.TryGetValue(nonce, out tag)) pending.Remove(nonce); }
+
+    if (cmd == "DISPATCH" && evt == "READY") {
+      Dictionary<string, object> u = D(data, "user");
+      if (u != null) UserName = Name(u);
+      if (access.Length > 0 && expires > Now() + 60) Authenticate();
+      else if (refresh.Length > 0 && Token("refresh_token", refresh)) Authenticate();
+      else Authorize();
+      return;
+    }
+    if (evt == "ERROR") {
+      string code = S(data, "code"), msg = S(data, "message");
+      if (cmd == "AUTHENTICATE") {
+        access = ""; expires = 0;
+        if (refresh.Length > 0 && Token("refresh_token", refresh)) Authenticate();
+        else { refresh = ""; Save(true); Authorize(); }
+        return;
+      }
+      if (cmd == "AUTHORIZE") { Status = "error"; Error = Explain(code, msg); running = false; ClosePipe(); return; }
+      if (cmd == "SUBSCRIBE" && evt == "ERROR" && tag == "notif") return; // notifications not allowed: ignore quietly
+      if (cmd == "GET_SELECTED_VOICE_CHANNEL" || cmd == "SUBSCRIBE") { Error = Explain(code, msg); }
+      return;
+    }
+    if (cmd == "AUTHORIZE") {
+      string code = S(data, "code");
+      Status = "auth";
+      if (Token("authorization_code", code)) Authenticate();
+      else { Status = "error"; running = false; ClosePipe(); }
+      return;
+    }
+    if (cmd == "AUTHENTICATE") {
+      Dictionary<string, object> u = D(data, "user");
+      if (u != null) UserName = Name(u);
+      Status = "ready"; Error = "";
+      Cmd("SUBSCRIBE", null, "VOICE_CHANNEL_SELECT", null);
+      Cmd("SUBSCRIBE", null, "NOTIFICATION_CREATE", "notif");
+      Cmd("GET_SELECTED_VOICE_CHANNEL", null, null, "chan");
+      return;
+    }
+    if (cmd == "GET_SELECTED_VOICE_CHANNEL" || cmd == "GET_CHANNEL") { SetChannel(data); return; }
+    if (cmd == "GET_GUILD") { lock (L) { if (S(data, "id") == guildId) guildName = S(data, "name"); } return; }
+    if (cmd != "DISPATCH") return;
+
+    if (evt == "VOICE_CHANNEL_SELECT") {
+      string id = S(data, "channel_id");
+      if (id.Length == 0) { lock (L) { Unsub(); ClearChannel(); } }
+      else if (id != chanId) Cmd("GET_CHANNEL", A("channel_id", id), null, "chan");
+    } else if (evt == "VOICE_STATE_CREATE" || evt == "VOICE_STATE_UPDATE") {
+      lock (L) { Person(data); }
+    } else if (evt == "VOICE_STATE_DELETE") {
+      Dictionary<string, object> u = D(data, "user");
+      lock (L) { if (u != null) people.Remove(S(u, "id")); }
+    } else if (evt == "SPEAKING_START" || evt == "SPEAKING_STOP") {
+      lock (L) {
+        Dictionary<string, object> p;
+        if (people.TryGetValue(S(data, "user_id"), out p)) p["speaking"] = evt == "SPEAKING_START";
+      }
+    } else if (evt == "NOTIFICATION_CREATE") {
+      Dictionary<string, object> msg = D(data, "message");
+      Dictionary<string, object> au = D(msg, "author");
+      Dictionary<string, object> n = new Dictionary<string, object>();
+      lock (L) {
+        n["seq"] = ++noteSeq;
+        n["t"] = Now() * 1000;
+        n["title"] = S(data, "title");
+        n["body"] = S(data, "body");
+        n["icon"] = S(data, "icon_url");
+        n["from"] = au != null ? Name(au) : "";
+        notes.Add(n);
+        if (notes.Count > 10) notes.RemoveAt(0);
+      }
+    }
+  }
+
+  static long Now() { return (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds; }
+
+  static string Name(Dictionary<string, object> u) {
+    string g = S(u, "global_name");
+    return g.Length > 0 ? g : S(u, "username");
+  }
+
+  static void Authorize() {
+    Status = "auth";
+    Dictionary<string, object> a = new Dictionary<string, object>();
+    a["client_id"] = clientId;
+    a["scopes"] = Scopes.Split(' ');
+    Cmd("AUTHORIZE", a, null, null);
+  }
+
+  static void Authenticate() { Cmd("AUTHENTICATE", A("access_token", access), null, null); }
+
+  static bool Token(string grant, string val) {
+    string[] tries = grant == "authorization_code" ? new string[] { Redirect, null } : new string[] { null };
+    foreach (string redirect in tries) {
+      try {
+        ServicePointManager.SecurityProtocol |= (SecurityProtocolType)3072;
+        StringBuilder sb = new StringBuilder();
+        sb.Append("client_id=").Append(Uri.EscapeDataString(clientId));
+        sb.Append("&client_secret=").Append(Uri.EscapeDataString(secret));
+        sb.Append("&grant_type=").Append(grant);
+        sb.Append(grant == "authorization_code" ? "&code=" : "&refresh_token=").Append(Uri.EscapeDataString(val));
+        if (redirect != null) sb.Append("&redirect_uri=").Append(Uri.EscapeDataString(redirect));
+        byte[] body = Encoding.UTF8.GetBytes(sb.ToString());
+        HttpWebRequest r = (HttpWebRequest)WebRequest.Create("https://discord.com/api/oauth2/token");
+        r.Method = "POST"; r.ContentType = "application/x-www-form-urlencoded"; r.UserAgent = "RobloxLive (desktop widget)";
+        r.Timeout = 15000; r.ContentLength = body.Length;
+        using (Stream s = r.GetRequestStream()) s.Write(body, 0, body.Length);
+        string txt;
+        using (HttpWebResponse resp = (HttpWebResponse)r.GetResponse())
+        using (StreamReader rd = new StreamReader(resp.GetResponseStream(), Encoding.UTF8)) txt = rd.ReadToEnd();
+        Dictionary<string, object> t = js.Deserialize<Dictionary<string, object>>(txt);
+        access = S(t, "access_token");
+        string rf = S(t, "refresh_token"); if (rf.Length > 0) refresh = rf;
+        long ex = 0; long.TryParse(S(t, "expires_in"), out ex);
+        expires = Now() + (ex > 0 ? ex : 3600);
+        Save(true);
+        return access.Length > 0;
+      } catch (WebException e) {
+        string txt = "";
+        try { if (e.Response != null) using (StreamReader rd = new StreamReader(e.Response.GetResponseStream())) txt = rd.ReadToEnd(); } catch { }
+        if (redirect != null && txt.Contains("redirect_uri")) continue;
+        if (txt.Contains("invalid_client")) Error = "Discord nie przyjął Client Secret. Skopiuj go jeszcze raz (Reset Secret).";
+        else if (txt.Contains("redirect_uri")) Error = "Dodaj w Discord Developer Portal przekierowanie http://localhost (OAuth2 → Redirects).";
+        else Error = "Logowanie do Discorda nie wyszło: " + (txt.Length > 0 ? txt : e.Message);
+        if (grant == "refresh_token") { refresh = ""; access = ""; }
+        return false;
+      } catch (Exception e) { Error = e.Message; return false; }
+    }
+    return false;
+  }
+
+  static void SetChannel(Dictionary<string, object> c) {
+    lock (L) {
+      string id = S(c, "id");
+      if (id.Length == 0) { Unsub(); ClearChannel(); return; }
+      if (id != chanId) { Unsub(); chanSince = DateTime.UtcNow; people.Clear(); }
+      chanId = id; chanName = S(c, "name"); chanType = 0; int.TryParse(S(c, "type"), out chanType);
+      string g = S(c, "guild_id");
+      if (g != guildId) guildName = "";
+      guildId = g;
+      object vs; c.TryGetValue("voice_states", out vs);
+      ArrayList list = vs as ArrayList;
+      if (list != null) foreach (object o in list) Person(o as Dictionary<string, object>);
+    }
+    foreach (string e in new string[] { "VOICE_STATE_CREATE", "VOICE_STATE_UPDATE", "VOICE_STATE_DELETE", "SPEAKING_START", "SPEAKING_STOP" })
+      Cmd("SUBSCRIBE", A("channel_id", chanId), e, null);
+    if (guildId.Length > 0 && guildName.Length == 0) Cmd("GET_GUILD", A("guild_id", guildId), null, null);
+  }
+
+  static void Unsub() {
+    if (chanId.Length == 0 || pipe == null) return;
+    string id = chanId;
+    ThreadPool.QueueUserWorkItem(delegate {
+      try {
+        foreach (string e in new string[] { "VOICE_STATE_CREATE", "VOICE_STATE_UPDATE", "VOICE_STATE_DELETE", "SPEAKING_START", "SPEAKING_STOP" })
+          Cmd("UNSUBSCRIBE", A("channel_id", id), e, null);
+      } catch { }
+    });
+  }
+
+  static void ClearChannel() { chanId = ""; chanName = ""; guildId = ""; guildName = ""; chanType = 0; people.Clear(); chanSince = DateTime.MinValue; }
+
+  static void Person(Dictionary<string, object> v) {
+    if (v == null) return;
+    Dictionary<string, object> u = D(v, "user");
+    if (u == null) return;
+    string id = S(u, "id");
+    Dictionary<string, object> vs = D(v, "voice_state");
+    Dictionary<string, object> p;
+    if (!people.TryGetValue(id, out p)) { p = new Dictionary<string, object>(); p["speaking"] = false; people[id] = p; }
+    p["id"] = id;
+    string nick = S(v, "nick");
+    p["name"] = nick.Length > 0 ? nick : Name(u);
+    p["avatar"] = S(u, "avatar");
+    p["muted"] = B(vs, "self_mute") || B(vs, "mute") || B(v, "mute");
+    p["deaf"] = B(vs, "self_deaf") || B(vs, "deaf");
+  }
+
+  // Snapshot for the page. Notifications newer than 'since' are included.
+  public static string State(long since) {
+    Dictionary<string, object> s = new Dictionary<string, object>();
+    lock (L) {
+      s["status"] = Status; s["error"] = Error; s["user"] = UserName;
+      s["clientId"] = clientId; s["hasSecret"] = secret.Length > 0;
+      if (chanId.Length > 0) {
+        Dictionary<string, object> c = new Dictionary<string, object>();
+        c["id"] = chanId; c["name"] = chanName; c["type"] = chanType; c["guild"] = guildName; c["guildId"] = guildId;
+        c["since"] = chanSince == DateTime.MinValue ? 0 : (long)(chanSince - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalMilliseconds;
+        List<object> ps = new List<object>();
+        foreach (Dictionary<string, object> p in people.Values) ps.Add(new Dictionary<string, object>(p));
+        c["people"] = ps;
+        s["call"] = c;
+      } else s["call"] = null;
+      List<object> ns = new List<object>();
+      foreach (Dictionary<string, object> n in notes) if ((long)n["seq"] > since) ns.Add(n);
+      s["notes"] = ns; s["seq"] = noteSeq;
+    }
+    return js.Serialize(s);
+  }
+
+  public static string Json(object o) { return js.Serialize(o); }
+}
+
+'@
+$script:extraOk = $null
+function Ensure-Extra {
+  if ($null -ne $script:extraOk) { return $script:extraOk }
+  try {
+    Add-Type -AssemblyName System.Web.Extensions
+    Add-Type -AssemblyName System.Xml
+    $refs = @([System.Web.Script.Serialization.JavaScriptSerializer].Assembly.Location, [Security.Cryptography.ProtectedData].Assembly.Location, [System.Xml.XmlDocument].Assembly.Location, [System.Uri].Assembly.Location, [System.IO.Pipes.NamedPipeClientStream].Assembly.Location)
+    Add-Type -TypeDefinition $rlExtraCs -Language CSharp -ReferencedAssemblies $refs -IgnoreWarnings -ErrorAction Stop
+    [RLDiscord]::Init((Join-Path $data 'discord.json'))
+    $script:extraOk = $true
+  } catch {
+    Log ('powiadomienia/discord: ' + $_.Exception.Message)
+    $script:extraOk = $false
+  }
+  return $script:extraOk
+}
+function Get-Live($q) {
+  if (-not (Ensure-Extra)) { return '{"ok":false,"error":"Ta funkcja nie uruchomiła się na tym komputerze (szczegóły w log.txt)."}' }
+  $since = 0L; [void][int64]::TryParse([string]$q['since'], [ref]$since)
+  $n = '[]'; $nerr = ''
+  if ([string]$q['notif'] -eq '1') {
+    try { $n = [RLDiscord]::Json([RLNotif]::Poll()); $nerr = [RLNotif]::LastError } catch { $nerr = $_.Exception.Message }
+  }
+  return '{"ok":true,"notif":' + $n + ',"nerr":' + [RLDiscord]::Json($nerr) + ',"discord":' + [RLDiscord]::State($since) + '}'
+}
 
 function Read-Json($path) {
   if (Test-Path $path) { try { return (Get-Content $path -Raw -Encoding UTF8 | ConvertFrom-Json) } catch {} }
@@ -151,8 +762,8 @@ function Start-Proxy($ctx, $req) {
   $msg = New-Object System.Net.Http.HttpRequestMessage($method, $u)
   if ($req.body) { $msg.Content = New-Object System.Net.Http.StringContent([string]$req.body, [Text.Encoding]::UTF8, 'application/json') }
   if ($req.auth -and $u.Host -eq 'apis.roblox.com') {
-    $cfg = Read-Json $cfgPath
-    if ($cfg -and $cfg.apiKey) { [void]$msg.Headers.TryAddWithoutValidation('x-api-key', [string]$cfg.apiKey) }
+    $k = Get-ApiKey
+    if ($k) { [void]$msg.Headers.TryAddWithoutValidation('x-api-key', $k) }
   }
   [void]$script:pending.Add(@{ ctx = $ctx; task = $http.SendAsync($msg); binary = [bool]$req.binary })
 }
@@ -175,6 +786,14 @@ $updBase = 'https://raw.githubusercontent.com/JayCeSt/roblox-stats-widget/main/'
 $updHttp = New-Object System.Net.Http.HttpClient
 $updHttp.Timeout = [TimeSpan]::FromMinutes(5)
 $updHttp.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
+# raw.githubusercontent trzyma stara kopie do 5 minut i ignoruje ?t=, wiec najpierw pytamy API GitHuba (swieze po ok. minucie)
+$updApiBase = 'https://api.github.com/repos/JayCeSt/roblox-stats-widget/contents/'
+$updApi = New-Object System.Net.Http.HttpClient
+$updApi.Timeout = [TimeSpan]::FromMinutes(5)
+$updApi.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
+$updApi.DefaultRequestHeaders.Accept.ParseAdd('application/vnd.github.raw')
+$updApi.DefaultRequestHeaders.CacheControl = New-Object System.Net.Http.Headers.CacheControlHeaderValue
+$updApi.DefaultRequestHeaders.CacheControl.NoCache = $true
 $script:updInfo = $null; $script:updAt = [DateTime]::MinValue; $script:updErr = ''
 $script:upd = @{ state = 'idle'; error = '' }   # idle, downloading, restarting, error
 $script:updTask = $null; $script:quitAt = $null
@@ -186,10 +805,14 @@ function Get-UpdateState {
 }
 function Start-UpdateCheck($ctx, [bool]$force) {
   if (-not $force -and $script:updInfo -and ([DateTime]::Now - $script:updAt).TotalMinutes -lt 20) { SendJson $ctx (Get-UpdateState); return }
-  $u = $updBase + 'version.json?t=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
-  [void]$script:pending.Add(@{ ctx = $ctx; task = $updHttp.GetStringAsync($u); kind = 'updcheck' })
+  [void]$script:pending.Add(@{ ctx = $ctx; task = $updApi.GetStringAsync($updApiBase + 'version.json?ref=main'); kind = 'updcheck'; api = $true })
 }
 function Finish-UpdateCheck($p) {
+  if (($p.task.IsFaulted -or $p.task.IsCanceled) -and $p.api) {
+    if ($p.task.Exception) { Log ("update check api: " + $p.task.Exception.GetBaseException().Message) }
+    $u = $updBase + 'version.json?t=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    [void]$script:pending.Add(@{ ctx = $p.ctx; task = $updHttp.GetStringAsync($u); kind = 'updcheck' }); return
+  }
   if ($p.task.IsFaulted -or $p.task.IsCanceled) {
     $script:updErr = 'Nie sprawdziłem aktualizacji: brak połączenia z GitHubem'
     if ($p.task.Exception) { Log ("update check: " + $p.task.Exception.GetBaseException().Message) }
@@ -211,7 +834,7 @@ function Start-UpdateApply($ctx) {
   if (-not $i -or -not (Test-Newer $i.version)) { SendJson $ctx (Get-UpdateState); return }
   if ($script:upd.state -eq 'downloading' -or $script:upd.state -eq 'restarting') { SendJson $ctx (Get-UpdateState); return }
   $script:upd = @{ state = 'downloading'; error = '' }
-  $script:updTask = $updHttp.GetByteArrayAsync($updBase + $i.zip + '?v=' + $i.version)
+  $script:updTask = $updApi.GetByteArrayAsync($updApiBase + $i.zip + '?ref=main'); $script:updViaApi = $true
   Log ("update: pobieram " + $i.version)
   SendJson $ctx (Get-UpdateState)
 }
@@ -244,6 +867,12 @@ try {
 '@
 function Finish-UpdateDownload {
   $t = $script:updTask; $script:updTask = $null
+  if (($t.IsFaulted -or $t.IsCanceled) -and $script:updViaApi) {
+    $script:updViaApi = $false
+    if ($t.Exception) { Log ("update api: " + $t.Exception.GetBaseException().Message) }
+    $script:updTask = $updHttp.GetByteArrayAsync($updBase + $script:updInfo.zip + '?v=' + $script:updInfo.version); return
+  }
+  $script:updViaApi = $false
   try {
     if ($t.IsFaulted -or $t.IsCanceled) { $m = 'brak połączenia'; if ($t.Exception) { $m = $t.Exception.GetBaseException().Message }; throw "Nie pobrałem aktualizacji: $m" }
     $bytes = [byte[]]$t.Result
@@ -986,11 +1615,10 @@ function Handle($ctx) {
     '/proxy'  { Start-Proxy $ctx $body }
     '/config' {
       if ($req.HttpMethod -eq 'POST') {
-        ($body | ConvertTo-Json -Depth 6) | Set-Content -Path $cfgPath -Encoding UTF8
+        Save-Config $body
         SendJson $ctx @{ ok = $true }
       } else {
-        $c = if (Test-Path $cfgPath) { Get-Content $cfgPath -Raw -Encoding UTF8 } else { '{}' }
-        SendJson $ctx ([string]$c)
+        SendJson $ctx ([string](Get-ConfigForPage))
       }
     }
     '/history' {
@@ -1025,6 +1653,17 @@ function Handle($ctx) {
     }
     '/media' { $mr = $null; try { $mr = Get-Media ([string]$req.QueryString['have']) } catch { $m = Get-ErrText $_; Log-Once ("media: " + $m + ' (linia ' + $_.InvocationInfo.ScriptLineNumber + ')'); $mr = @{ ok = $false; error = $m } }; SendJson $ctx $mr }
     '/media/cmd' { $ok = $false; try { $ok = Invoke-MediaCmd ([string]$body.cmd) } catch { Log ('media polecenie: ' + (Get-ErrText $_)) }; SendJson $ctx @{ ok = [bool]$ok } }
+    '/live' { SendJson $ctx ([string](Get-Live $req.QueryString)) }
+    '/discord/setup' {
+      if (-not (Ensure-Extra)) { SendJson $ctx @{ ok = $false; error = 'Ta funkcja nie uruchomiła się na tym komputerze.' }; return }
+      [RLDiscord]::Setup([string]$body.clientId, [string]$body.clientSecret)
+      if ([RLDiscord]::ClientId -and [RLDiscord]::HasSecret) { [RLDiscord]::Start() }
+      SendJson $ctx ([string][RLDiscord]::State(0))
+    }
+    '/discord/stop' {
+      if (Ensure-Extra) { [RLDiscord]::Stop([bool]$body.forget) }
+      SendJson $ctx @{ ok = $true }
+    }
     '/log' { $t = [string]$body.msg; if ($t.Length -gt 800) { $t = $t.Substring(0, 800) }; Log ('strona: ' + $t); SendJson $ctx @{ ok = $true } }
     '/state'  { SendJson $ctx @{ autostart = (Test-Path $startupLnk); host = $(if ($script:form) { 'wv2' } else { 'edge' }) } }
     '/window' { Set-Pin ([bool]$body.top); SendJson $ctx @{ ok = $true } }
