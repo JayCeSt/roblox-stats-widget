@@ -4,3 +4,4 @@
 *.txt -text
 *.ico binary
 *.dll binary
+*.zip binary

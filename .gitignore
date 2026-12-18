@@ -1,3 +1,4 @@
 # WebView2 SDK files ship only in the release zip
 RobloxLive/wv2/
 *.zip
+!dist/RobloxLive.zip

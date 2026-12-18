@@ -1,4 +1,4 @@
-﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.2)
+﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.6)
 
 Uruchomienie:
 1. Zamknij poprzednią wersję widgetu, jeśli jest otwarta.
@@ -8,11 +8,31 @@ Uruchomienie:
 
 Obsługa:
 - Przesuwanie: złap za górny pasek z nazwą gry.
-- Zmiana rozmiaru: ciągnij za krawędź albo prawy dolny róg. Układ dopasowuje się sam:
-  wąsko = pionowo, szeroko = liczba graczy obok kafelków, nisko = tylko najważniejsze liczby.
+- Zmiana rozmiaru okna: ciągnij za krawędź albo prawy dolny róg. Wąskie okno ma 2 kolumny kafelków, szerokie 4.
 - Pinezka: widget zawsze na wierzchu. Kliknij jeszcze raz, żeby odpiąć.
 - Kreska = minimalizuj (wraca z paska zadań), X = zamknij.
 - Odświeżenie: kliknij dolny pasek z godziną albo F5.
+- Kafelek z muzyką pokazuje, co teraz gra (Spotify, YouTube w przeglądarce i inne odtwarzacze), z okładką
+  i przyciskami poprzedni, pauza, następny. Działa przez sterowanie multimediami Windows, bez logowania.
+  Gdy nic nie gra, kafelek pisze "Nic teraz nie gra". Gdy Windows nie da dostępu, kafelek pokaże powód
+  (wtedy wyślij plik log.txt, ścieżka niżej).
+- Wyspa (jak Dynamic Island w iPhonie): kliknij kafelek z muzyką albo ikonę pigułki na górnym pasku.
+  Widget rozpływa się i zamienia w małą czarną pigułkę w prawym górnym rogu ekranu, zawsze na wierzchu.
+  Pigułka pokazuje, co gra, i ile zostało do końca utworu. Gdy nic nie gra, pokazuje liczbę graczy.
+  Najedź na nią myszą, a urośnie: okładka, pasek postępu, poprzedni, pauza, następny.
+  Kliknij pigułkę (poza przyciskami), żeby wrócić do całego widgetu. Widget pamięta, czy był wyspą.
+- Własny układ (tryb edycji): przytrzymaj dowolny panel przez pół sekundy. Panele zaczną się lekko trząść:
+  * przeciągnij panel w inne miejsce, żeby zmienić kolejność,
+  * czerwony przycisk "−" chowa panel,
+  * przycisk w prawym dolnym rogu zmienia rozmiar: Mały, Średni, Duży,
+  * "+ Widgety" na dole pokazuje listę wszystkich widgetów do włączenia i wyłączenia,
+  * "Domyślny" przywraca początkowy układ, "Gotowe" (albo Esc) kończy edycję.
+  Tryb edycji włączysz też w ustawieniach przyciskiem "Edytuj widgety". Układ zapisuje się sam.
+- Aktualizacje: widget co kilka godzin sprawdza, czy w repo github.com/JayCeSt/roblox-stats-widget jest
+  nowsza wersja. Jeśli tak, przyciemnia się i pokazuje duży przycisk UPDATE. Po kliknięciu pobiera nową wersję,
+  sprawdza, czy plik jest cały, podmienia pliki w tym folderze i uruchamia się ponownie.
+  Ustawienia, gry, historia i układ zostają (są w %APPDATA%\RobloxLive). Gdy coś się nie uda, zostaje stara wersja.
+  "Później" odkłada aktualizację do następnego uruchomienia. Ręcznie: Ustawienia > Sprawdź aktualizacje.
 - Ustawienia (ikona suwaków): gra (wklej link), odświeżanie, klucz API, autostart z Windows, skrót na pulpit.
 - Pozycja, rozmiar i przypięcie zapamiętują się na następne uruchomienie.
 - Zielone i czerwone liczby to zmiana z ostatnich 24 godzin (albo od pierwszego zapisu, jeśli widget działa krócej).
@@ -29,6 +49,7 @@ Jak to działa:
 
 Lejki i analityka:
 - Potrzebny klucz API Open Cloud z Creator Hub, z dodaną grą i uprawnieniem universe.analytics:read.
-  Wklej go w ustawieniach widgetu.
+  Wklej go w ustawieniach widgetu. Kafelki analityki (gracze dziennie, Robux, retencja, sesja, lejek)
+  włączysz w "+ Widgety".
 
 Usunięcie: wyłącz autostart w ustawieniach, usuń ten folder, skróty i folder %APPDATA%\RobloxLive.

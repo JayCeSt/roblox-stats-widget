@@ -112,9 +112,6 @@ select option{background:#1a1c26}
 .row .btn{flex:1}
 .hidden{display:none!important}
 /* window + responsive */
-#main{display:flex;flex-direction:column;gap:10px}
-#ana{display:flex;flex-direction:column;gap:10px}
-#ana.hidden{display:none}
 header{gap:8px}
 .wc{display:flex;gap:6px;margin-left:2px}
 .ib.sm{width:30px;height:30px;background:rgba(255,255,255,.06)}
@@ -140,18 +137,6 @@ footer:hover{color:var(--mute)}
 #rz [data-e=br]{right:0;bottom:0;width:10px;height:10px;cursor:nwse-resize}
 #rz .grip{right:3px;bottom:3px;width:14px;height:14px;opacity:.35;background:linear-gradient(135deg,transparent 45%,#fff 45% 55%,transparent 55% 70%,#fff 70% 80%,transparent 80%)}
 #rz .grip:hover{opacity:.7}
-/* wide: hero next to the tiles */
-@media (min-width:600px){
-  #main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px}
-  #main>*{grid-column:1/-1}
-  #hero{grid-column:1;display:flex;flex-direction:column}
-  #tiles{grid-column:2;align-content:stretch}
-  #tiles .tile{display:flex;flex-direction:column;justify-content:center}
-  #spark{flex:1;min-height:62px}
-  #anaTiles{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .big{font-size:clamp(56px,9vw,104px)}
-  .tile b{font-size:clamp(22px,2.6vw,30px)}
-}
 @media (min-width:900px){ .app{padding:16px 20px} }
 /* small: only what matters */
 /* changes, hourly chart */
@@ -170,7 +155,7 @@ footer:hover{color:var(--mute)}
 /* small window: denser, so more fits */
 @media (max-width:439px){
   .app{padding:8px 9px;gap:7px}
-  #main,#ana{gap:7px}
+  #main{gap:7px}
   header{gap:6px;padding:2px 2px 0}
   .thumb{width:34px;height:34px;border-radius:10px}
   .ttl b{font-size:14px}
@@ -201,10 +186,154 @@ footer:hover{color:var(--mute)}
 }
 @media (max-width:300px){ .ttl span{display:none} }
 /* short window: keep the key numbers */
-@media (max-height:480px){ #spark,#anaH,#anaOff,#ana,#anaErr,footer{display:none!important} }
-@media (max-height:350px){ #hourly{display:none} }
-@media (max-height:270px){ #tiles{display:none} .ttl span{display:none} }
-@media (max-height:190px){ #hero .sub{display:none} }
+/* music */
+.music{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:22px;overflow:hidden}
+.mart{width:52px;height:52px;flex:none;border-radius:12px;object-fit:cover;background:linear-gradient(140deg,#1db954,#7c5cff);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 6px 16px rgba(0,0,0,.35)}
+.minfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.minfo b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.minfo span{color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mbar{height:3px;border-radius:2px;background:rgba(255,255,255,.14);margin-top:6px;overflow:hidden}
+.mbar span{display:block;height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,#ffb199,#d4c4ff);transition:width .9s linear}
+.mctl{display:flex;align-items:center;gap:6px;flex:none}
+.mctl .ib:disabled{opacity:.35;cursor:default}
+.ib.play{width:36px;height:36px;color:#111;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+.ib.play:hover{background:#f1f1f1}
+.ib.play svg{width:16px;height:16px;fill:currentColor;stroke:none}
+.music.paused .mbar span{background:rgba(255,255,255,.45)}
+@media (max-width:439px){
+  .music{padding:8px 9px;gap:8px;border-radius:16px}
+  .mart{width:40px;height:40px;border-radius:9px}
+  .minfo b{font-size:13px}.minfo span{font-size:11px}
+  .mbar{margin-top:4px}
+  .mctl{gap:4px}
+  .ib.play{width:30px;height:30px}
+  .ib.play svg{width:14px;height:14px}
+}
+/* ---- widget grid ---- */
+#main{display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));grid-auto-flow:row dense;gap:10px;align-items:stretch}
+@media (min-width:600px){ #main{--cols:4} }
+#main>.err,#main>.note{grid-column:1/-1}
+.panel{position:relative;container-type:inline-size;min-height:0}
+.panel.off{display:none!important}
+.panel.sz-S{grid-column:span 1}
+.panel.sz-M{grid-column:span 2}
+.panel.sz-L{grid-column:1/-1}
+@media (min-width:600px){ .panel.sz-M[data-w=players],.panel.sz-M[data-w=hourly],.panel.sz-M[data-w=funnel]{grid-row:span 2} }
+.tile{display:flex;flex-direction:column;justify-content:center}
+.tile b{font-size:clamp(17px,13cqi,46px);line-height:1.15}
+.tile small{font-size:clamp(11.5px,6.5cqi,15px)}
+.hero{display:flex;flex-direction:column}
+.big{font-size:clamp(32px,20cqi,104px)}
+#spark{flex:1}
+@container (max-width:200px){ #spark,.hero .sub{display:none} .chg.pill2{font-size:11px;padding:1px 6px} .hourly .ch span{display:none} }
+.panel.sz-S #hrs{height:48px}
+.hourly{display:flex;flex-direction:column}
+#hrs{flex:1 1 auto;min-height:48px}
+.khint{display:none;font-size:11px;color:var(--faint);margin-top:2px}
+body.nokey .khint{display:block}
+body.nokey .tile .minibars{display:none}
+.funp{padding:12px 14px;border-radius:22px;display:flex;flex-direction:column;gap:8px}
+.funp .ch{font-size:13px;font-weight:600}
+.funp .fun{padding:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+/* music idle / error */
+.music.idle .mctl,.music.idle .mbar{display:none}
+.music.idle #mTitle{color:var(--mute);font-weight:500}
+.music.idle .mart{opacity:.55}
+.mart:not([src]){background:linear-gradient(140deg,#1db954,#7c5cff)}
+@container (max-width:250px){ #mPrev,#mNext{display:none} .mart{width:36px;height:36px} }
+/* ---- edit mode ---- */
+body.editing .panel{cursor:grab;animation:jig .32s ease-in-out infinite alternate;touch-action:none}
+body.editing .panel:nth-child(2n){animation-delay:-.16s}
+body.editing .panel>*:not(.pb){pointer-events:none}
+@keyframes jig{from{transform:rotate(-.45deg)}to{transform:rotate(.45deg)}}
+.panel.dragging{animation:none!important;z-index:30;cursor:grabbing;opacity:.92;box-shadow:0 22px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.3);transition:none}
+.pb{position:absolute;z-index:3;border:0;cursor:pointer;display:grid;place-items:center;color:#fff;font:600 12px/1 Inter,"Segoe UI",sans-serif;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 10px rgba(0,0,0,.4)}
+.pb.rm{top:6px;left:6px;width:22px;height:22px;border-radius:50%;background:rgba(229,72,77,.85);font-size:16px}
+.pb.sz{right:6px;bottom:6px;min-width:26px;height:22px;padding:0 7px;border-radius:99px;background:rgba(255,255,255,.22)}
+.pb:hover{filter:brightness(1.15)}
+.editbar{position:fixed;left:10px;right:10px;bottom:10px;z-index:4;display:flex;gap:8px;padding:8px;border-radius:22px;background:rgba(14,16,24,.7)}
+.editbar .btn{flex:1;min-height:38px;padding:8px 10px;font-size:13px}
+body.editing .app{padding-bottom:72px}
+body.editing footer{display:none}
+.wrow{display:flex;align-items:center;gap:10px;padding:6px 0}
+.wrow+.wrow{border-top:1px solid rgba(255,255,255,.07)}
+.wrow .wt{flex:1;min-width:0}
+.wrow .wt b{display:block;font-size:14px;font-weight:600}
+.wrow .wt span{display:block;color:var(--faint);font-size:12px}
+@media (max-width:439px){ .editbar{left:8px;right:8px;bottom:8px;gap:6px;padding:6px} .editbar .btn{min-height:34px;font-size:12px;padding:6px 8px} #main{gap:7px} .funp{padding:9px 10px;border-radius:16px} }
+@media (max-height:480px){ #spark,footer{display:none!important} }
+/* ---- wyspa (jak Dynamic Island) ---- */
+#island{position:fixed;inset:0;z-index:50;display:none;background:radial-gradient(120% 140% at 30% 0,#1a1b22 0,#050507 60%);color:#fff;overflow:hidden;cursor:pointer;-webkit-app-region:no-drag;app-region:no-drag;opacity:0;filter:blur(10px);transform:scale(1.08);transition:opacity .28s ease,filter .32s ease,transform .42s cubic-bezier(.2,1.25,.35,1)}
+#island::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),inset 0 0 0 1px rgba(255,255,255,.05);pointer-events:none}
+body.island{background:#050507}
+body.island #island{display:block}
+body.island #island.show{opacity:1;filter:none;transform:none}
+body.island #rz{display:none!important}
+.shell{transition:opacity .24s ease,filter .26s ease,transform .3s cubic-bezier(.4,0,.2,1)}
+body.melt .shell{opacity:0;filter:blur(14px) saturate(140%);transform:scale(.86) translate(9%,-7%);pointer-events:none}
+body.island .shell{visibility:hidden}
+body.melt header,body.island header{-webkit-app-region:no-drag;app-region:no-drag}
+.ic,.ie{position:absolute;inset:0;transition:opacity .2s ease,filter .24s ease,transform .34s cubic-bezier(.2,1.2,.35,1)}
+.ic{display:flex;align-items:center;gap:8px;padding:0 14px 0 8px}
+.ie{display:flex;flex-direction:column;gap:9px;padding:14px 16px 12px;opacity:0;filter:blur(8px);transform:scale(.92);transform-origin:100% 0;pointer-events:none}
+#island.x .ic{opacity:0;filter:blur(6px);transform:scale(1.06);pointer-events:none;transition-duration:.12s}
+#island.x .ie{opacity:1;filter:none;transform:none;pointer-events:auto;transition-delay:.07s}
+.iart{width:28px;height:28px;border-radius:50%;object-fit:cover;flex:none;background:linear-gradient(140deg,#1db954,#7c5cff)}
+.iart:not([src]){background:linear-gradient(140deg,#1db954,#7c5cff)}
+.ie .iart{width:52px;height:52px;border-radius:13px;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+.idot{display:none;width:9px;height:9px;border-radius:50%;background:#34d399;box-shadow:0 0 0 0 rgba(52,211,153,.6);animation:p2 2s infinite;margin-left:6px;flex:none}
+@keyframes p2{0%{box-shadow:0 0 0 0 rgba(52,211,153,.6)}70%{box-shadow:0 0 0 7px rgba(52,211,153,0)}100%{box-shadow:0 0 0 0 rgba(52,211,153,0)}}
+#island.game .ic .iart{display:none}#island.game .idot{display:block}
+.itxt{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.005em}
+.itime{flex:none;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.62);font-variant-numeric:tabular-nums}
+.ieq{flex:none;display:flex;align-items:flex-end;gap:2px;height:14px;width:16px}
+.ieq i{flex:1;border-radius:2px;background:linear-gradient(180deg,#ffb199,#a78bfa);height:30%;animation:eq 1s ease-in-out infinite alternate}
+.ieq i:nth-child(2){animation-delay:-.35s}.ieq i:nth-child(3){animation-delay:-.7s}.ieq i:nth-child(4){animation-delay:-.15s}
+@keyframes eq{0%{height:22%}50%{height:95%}100%{height:40%}}
+#island.paused .ieq i,#island.game .ieq i{animation:none;height:22%;opacity:.6}
+#island.game .ieq{display:none}
+.ir1{display:flex;align-items:center;gap:12px;min-height:0}
+.imeta{flex:1;min-width:0}
+.imeta b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.01em}
+.imeta span{display:block;font-size:12.5px;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ir1 .ieq{height:18px;width:20px}
+.ir2{display:flex;align-items:center;gap:8px;font-size:11px;color:rgba(255,255,255,.55);font-variant-numeric:tabular-nums}
+.ibar{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.14);overflow:hidden}
+.ibar span{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#fff,rgba(255,255,255,.75));transition:width 1s linear}
+.ir3{display:flex;align-items:center;justify-content:center;gap:18px;position:relative}
+.ibt{width:34px;height:34px;border:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:#fff;cursor:pointer;transition:transform .15s,background .15s}
+.ibt:hover{background:rgba(255,255,255,.1)}.ibt:active{transform:scale(.86)}
+.ibt svg{width:20px;height:20px;fill:currentColor}
+.ibt.big{width:42px;height:42px;background:rgba(255,255,255,.12)}
+.ibt.big svg{width:22px;height:22px}
+.ibt:disabled{opacity:.35;cursor:default}
+.ibt.open{position:absolute;right:-4px;width:30px;height:30px;color:rgba(255,255,255,.7)}
+.ibt.open svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#island.game .ir2,#island.game #isPrev,#island.game #isPlay,#island.game #isNext{display:none}
+#island.game .ir3{justify-content:flex-start}
+#island.game .ir3::before{content:attr(data-hint);font-size:12px;color:rgba(255,255,255,.55)}
+.music:not(.idle) .minfo{cursor:pointer}
+@media(prefers-reduced-motion:reduce){#island,.ic,.ie,.shell{transition-duration:.01s!important}.ieq i{animation:none}}
+/* ---- aktualizacja ---- */
+#updOv{position:fixed;inset:0;z-index:45;display:grid;place-items:center;padding:18px;background:rgba(4,5,10,.55);-webkit-backdrop-filter:blur(14px) saturate(120%);backdrop-filter:blur(14px) saturate(120%);animation:ufade .35s ease both;-webkit-app-region:no-drag;app-region:no-drag}
+@keyframes ufade{from{opacity:0}to{opacity:1}}
+.ucard{width:min(320px,100%);padding:22px 20px 14px;border-radius:28px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;background:rgba(18,20,30,.72);animation:upop .5s cubic-bezier(.2,1.3,.35,1) both}
+@keyframes upop{from{transform:scale(.86);opacity:0}to{transform:none;opacity:1}}
+.ubadge{font-size:12px;font-weight:600;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+.ucard>b{font-size:30px;font-weight:700;letter-spacing:-.03em}
+.ucard p{margin:0;color:var(--mute);font-size:13px;line-height:1.45;max-height:7.5em;overflow:auto}
+.ucard p:empty{display:none}
+.ubig{margin-top:8px;width:100%;min-height:60px;border:0;border-radius:20px;cursor:pointer;font:800 22px/1 Inter,"Segoe UI Variable Display","Segoe UI",sans-serif;letter-spacing:.14em;color:#fff;background:linear-gradient(135deg,#ff7a59,#c45cff 60%,#7c5cff);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 12px 30px rgba(196,92,255,.45);transition:transform .15s,filter .2s}
+.ubig:hover{filter:brightness(1.1)}.ubig:active{transform:scale(.96)}
+.ubig:disabled{cursor:default;filter:saturate(.5) brightness(.85)}
+.ubig.busy{background-size:200% 100%;animation:ushine 1.2s linear infinite;background-image:linear-gradient(90deg,#ff7a59,#c45cff,#7c5cff,#c45cff,#ff7a59)}
+@keyframes ushine{to{background-position:-200% 0}}
+.ustate{min-height:1.2em;font-size:12.5px;color:var(--mute)}
+.ustate.bad{color:var(--bad)}
+.ulater{border:0;background:none;color:var(--faint);font:500 13px Inter,"Segoe UI",sans-serif;cursor:pointer;padding:6px 10px;border-radius:99px}
+.ulater:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+.verrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.btn.sm2{min-height:34px;padding:7px 14px;font-size:13px}
 </style>
 </head>
 <body>
@@ -215,6 +344,7 @@ footer:hover{color:var(--mute)}
     <img class="thumb" id="thumb" alt="">
     <div class="ttl"><b id="gname">Roblox Live</b><span id="gcreator">Statystyki gry na żywo</span></div>
     <button class="ib" id="btnRefresh" title="Odśwież" aria-label="Odśwież"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+    <button class="ib hidden" id="btnIsland" title="Zmień w wyspę w rogu ekranu" aria-label="Zmień widget w wyspę"><svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="6" rx="3"/><path d="M15 4h5v5"/></svg></button>
     <button class="ib" id="btnPin" title="Przypnij na wierzchu" aria-label="Przypnij na wierzchu" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/></svg></button>
     <button class="ib" id="btnSettings" title="Ustawienia" aria-label="Ustawienia"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
     <span class="wc hidden" id="wc"><button class="ib sm" id="btnMin" title="Minimalizuj" aria-label="Minimalizuj"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button class="ib sm x" id="btnX" title="Zamknij" aria-label="Zamknij widget"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></span>
@@ -227,43 +357,58 @@ footer:hover{color:var(--mute)}
   </section>
 
   <main id="main">
-    <section class="hero glass" id="hero">
+    <section class="panel hero glass" data-w="players" id="hero">
       <div class="live"><span class="dot"></span><span>Grają teraz</span><span class="pill hidden" id="sample">przykładowe dane</span></div>
       <div class="bigrow"><div class="big" id="playing">–</div><span class="chg pill2" id="playingC"></span></div>
       <div class="sub" id="peak">Szczyt w 24 h: –</div>
       <svg id="spark" aria-label="Liczba graczy w czasie"></svg>
     </section>
-
-    <div class="grid" id="tiles">
-      <div class="tile glass"><small>Wizyty</small><b id="visits">–</b><span class="chg" id="visitsC"></span></div>
-      <div class="tile glass"><small>Ulubione</small><b id="favs">–</b><span class="chg" id="favsC"></span></div>
-      <div class="tile glass"><small>Polubienia</small><b id="likes">–</b><i id="votes"></i><span class="chg" id="likesC"></span></div>
-      <div class="tile glass"><small>Na serwer</small><b id="maxp">–</b></div>
-    </div>
-
-    <section class="hourly glass" id="hourly">
+    <div class="panel tile glass" data-w="visits"><small>Wizyty</small><b id="visits">–</b><span class="chg" id="visitsC"></span></div>
+    <div class="panel tile glass" data-w="favs"><small>Ulubione</small><b id="favs">–</b><span class="chg" id="favsC"></span></div>
+    <div class="panel tile glass" data-w="likes"><small>Polubienia</small><b id="likes">–</b><i id="votes"></i><span class="chg" id="likesC"></span></div>
+    <div class="panel tile glass" data-w="maxp"><small>Na serwer</small><b id="maxp">–</b></div>
+    <section class="panel hourly glass" data-w="hourly" id="hourly">
       <div class="ch"><b>Gracze w ostatnich 24 h</b><span id="hrNote"></span></div>
       <svg id="hrs" aria-label="Najwięcej graczy w każdej godzinie z ostatnich 24 godzin"></svg>
       <div id="hrSrc"></div>
     </section>
-
-    <h2 id="anaH">Analityka</h2>
-    <div id="anaOff" class="note">Dodaj klucz API w ustawieniach, żeby zobaczyć dzienną liczbę graczy, Robux, retencję i lejki.</div>
-    <div id="ana" class="hidden">
-      <div class="grid" id="anaTiles">
-        <div class="tile glass"><small id="dauL">Gracze dziennie</small><b id="dau">–</b><div class="minibars" id="dauBars"></div></div>
-        <div class="tile glass"><small id="revL">Robux</small><b id="rev">–</b><div class="minibars" id="revBars"></div></div>
-        <div class="tile glass"><small id="d1L">Retencja D1</small><b id="d1">–</b></div>
-        <div class="tile glass"><small id="sessL">Śr. sesja</small><b id="sess">–</b></div>
+    <section class="panel music glass idle" data-w="music" id="music" aria-label="Muzyka">
+      <img class="mart" id="mArt" alt="">
+      <div class="minfo"><b id="mTitle">Nic teraz nie gra</b><span id="mSub">Włącz muzykę w Spotify albo w przeglądarce</span><div class="mbar" id="mBar"><span id="mProg"></span></div></div>
+      <div class="mctl">
+        <button class="ib sm" id="mPrev" title="Poprzedni" aria-label="Poprzedni utwór"><svg viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6z" fill="currentColor"/><path d="M6 6v12"/></svg></button>
+        <button class="ib play" id="mPlay" title="Odtwarzaj lub pauza" aria-label="Odtwarzaj lub pauza"><svg viewBox="0 0 24 24" id="mPlayIco"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+        <button class="ib sm" id="mNext" title="Następny" aria-label="Następny utwór"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6z" fill="currentColor"/><path d="M18 6v12"/></svg></button>
       </div>
-      <h2 id="funTitle">Lejek</h2>
-      <div class="fun glass" id="fun"><div class="note">Wczytuję lejki…</div></div>
-    </div>
+    </section>
+    <div class="panel tile glass" data-w="dau"><small id="dauL">Gracze dziennie</small><b id="dau">–</b><span class="khint">Potrzebny klucz API</span><div class="minibars" id="dauBars"></div></div>
+    <div class="panel tile glass" data-w="rev"><small id="revL">Robux</small><b id="rev">–</b><span class="khint">Potrzebny klucz API</span><div class="minibars" id="revBars"></div></div>
+    <div class="panel tile glass" data-w="d1"><small id="d1L">Retencja D1</small><b id="d1">–</b><span class="khint">Potrzebny klucz API</span></div>
+    <div class="panel tile glass" data-w="sess"><small id="sessL">Śr. sesja</small><b id="sess">–</b><span class="khint">Potrzebny klucz API</span></div>
+    <section class="panel funp glass" data-w="funnel">
+      <div class="ch"><b id="funTitle">Lejek</b></div>
+      <div class="fun" id="fun"><div class="note">Dodaj klucz API w ustawieniach, żeby zobaczyć lejki.</div></div>
+    </section>
     <div id="anaErr" class="err hidden"></div>
+    <div id="emptyNote" class="note hidden">Wszystkie widgety są schowane. Otwórz ustawienia i wybierz „Edytuj widgety”, żeby je dodać.</div>
   </main>
 
   <footer id="foot" title="Kliknij, żeby odświeżyć"><span id="upd">Jeszcze nie odświeżono</span><span id="every"></span></footer>
 </div>
+
+<div class="editbar glass hidden" id="editbar">
+  <button class="btn" id="eAdd"><span aria-hidden="true">＋</span> Widgety</button>
+  <button class="btn" id="eReset">Domyślny</button>
+  <button class="btn pri" id="eDone">Gotowe</button>
+</div>
+
+<section class="sheet" id="wsheet" aria-label="Widgety">
+ <div class="in">
+  <header><div class="ttl"><b>Widgety</b></div><button class="ib" id="wClose" aria-label="Zamknij listę widgetów"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+  <div class="hint" style="padding:0 2px">Włącz te, które chcesz widzieć. Kolejność i rozmiar zmienisz, przytrzymując panel.</div>
+  <div class="grp glass" id="wlist"></div>
+ </div>
+</section>
 
 <section class="sheet" id="sheet" aria-label="Ustawienia">
  <div class="in">
@@ -284,8 +429,10 @@ footer:hover{color:var(--mute)}
       <input type="radio" name="every" id="e120" value="120"><label for="e120">2 min</label>
       <input type="radio" name="every" id="e300" value="300"><label for="e300">5 min</label>
     </div>
+    <button class="btn" id="btnEdit" style="margin-top:4px">Edytuj widgety: kolejność, rozmiar, ukrywanie</button>
     <label class="sw" style="margin-top:6px"><span>Uruchamiaj z Windows</span><input type="checkbox" id="inAuto"><span class="tr"></span></label>
     <button class="btn" id="btnShortcut" style="margin-top:4px">Dodaj skrót na pulpit i do menu Start</button>
+    <div class="verrow"><span class="hint" id="verLine">Wersja –</span><button class="btn sm2" id="btnUpdCheck">Sprawdź aktualizacje</button></div>
   </div>
 
   <div class="grp glass">
@@ -306,6 +453,38 @@ footer:hover{color:var(--mute)}
  </div>
 </section>
 </div>
+<div id="updOv" class="hidden" role="dialog" aria-label="Nowa wersja">
+  <div class="ucard glass">
+    <span class="ubadge">Nowa wersja</span>
+    <b id="updVer">1.6.0</b>
+    <p id="updNotes"></p>
+    <button class="ubig" id="btnUpd">UPDATE</button>
+    <div class="ustate" id="updState"></div>
+    <button class="ulater" id="btnUpdLater">Później</button>
+  </div>
+</div>
+<div id="island" aria-label="Wyspa z muzyką">
+  <div class="ic" id="isC">
+    <img class="iart" id="isArt" alt=""><span class="idot"></span>
+    <span class="itxt" id="isTitle"></span>
+    <span class="ieq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span class="itime" id="isLeft"></span>
+  </div>
+  <div class="ie" id="isE">
+    <div class="ir1">
+      <img class="iart" id="isArt2" alt="">
+      <div class="imeta"><b id="isT2"></b><span id="isS2"></span></div>
+      <span class="ieq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    </div>
+    <div class="ir2" id="isProg"><span id="isPos">0:00</span><div class="ibar"><span id="isFill"></span></div><span id="isRem">-0:00</span></div>
+    <div class="ir3">
+      <button class="ibt" id="isPrev" aria-label="Poprzedni utwór"><svg viewBox="0 0 24 24"><path d="M18 6l-8 6 8 6z"/><rect x="5" y="6" width="2.4" height="12" rx="1"/></svg></button>
+      <button class="ibt big" id="isPlay" aria-label="Odtwarzaj lub pauza"><svg viewBox="0 0 24 24" id="isPlayIco"><path d="M8 5.5v13l11-6.5z"/></svg></button>
+      <button class="ibt" id="isNext" aria-label="Następny utwór"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6z"/><rect x="16.6" y="6" width="2.4" height="12" rx="1"/></svg></button>
+      <button class="ibt open" id="isOpen" title="Otwórz cały widget" aria-label="Otwórz cały widget"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/></svg></button>
+    </div>
+  </div>
+</div>
 <div id="rz" class="hidden"><i data-e="t"></i><i data-e="b"></i><i data-e="l"></i><i data-e="r"></i><i data-e="tl"></i><i data-e="tr"></i><i data-e="bl"></i><i data-e="br"></i><i data-e="br" class="grip"></i></div>
 
 <script>
@@ -314,7 +493,7 @@ const $ = id => document.getElementById(id);
 const nf = new Intl.NumberFormat('pl-PL');
 const cf = new Intl.NumberFormat('pl-PL', {notation: 'compact', maximumFractionDigits: 1});
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
-const DEF = {placeId: '', every: 60, apiKey: '', funnel: '', days: 7, onTop: false, games: []};
+const DEF = {placeId: '', every: 60, apiKey: '', funnel: '', days: 7, onTop: false, music: true, games: [], layout: null, island: false};
 let cfg = {...DEF}, universe = null, game = null, timer = null, anaTimer = null, busy = false;
 
 function parsePlace(s) {
@@ -405,6 +584,7 @@ function render(g, vote) {
     $('votes').textContent = nf.format(up) + ' / ' + nf.format(dn);
   }
   document.title = 'Roblox Live · ' + nf.format(g.playing || 0) + ' graczy';
+  renderIsland();
   const rec = cfg.games.find(x => x.placeId === cfg.placeId);
   if (rec && rec.name !== name) { rec.name = name; saveCfg().catch(() => {}); }
 }
@@ -561,10 +741,18 @@ function collectValues(o, out = []) {
   else if (o && typeof o === 'object') for (const k in o) collectValues(o[k], out);
   return out;
 }
+const ANA = ['dau', 'rev', 'd1', 'sess', 'funnel'];
 async function analytics() {
-  if (!cfg.apiKey || !universe) { $('ana').classList.add('hidden'); $('anaOff').classList.remove('hidden'); $('anaErr').classList.add('hidden'); return; }
-  $('anaOff').classList.add('hidden'); $('ana').classList.remove('hidden'); $('anaErr').classList.add('hidden');
+  document.body.classList.toggle('nokey', !cfg.apiKey);
+  $('anaErr').classList.add('hidden');
+  if (!cfg.apiKey) {
+    for (const id of ['dau', 'rev', 'd1', 'sess']) $(id).textContent = '–';
+    $('fun').innerHTML = '<div class="note">Dodaj klucz API w ustawieniach, żeby zobaczyć lejki.</div>';
+    return;
+  }
+  if (!universe || !ANA.some(isOn)) return;
   const tile = async (name, id, label, fmt, barsId, days = 8) => {
+    if (!isOn(id)) return;
     try {
       const pts = await metric(name, days);
       const last = pts[pts.length - 1];
@@ -582,7 +770,7 @@ async function analytics() {
   ]);
   const bad = res.find(r => r.status === 'rejected');
   if (bad) showAnaErr(bad.reason);
-  funnel().catch(showAnaErr);
+  if (isOn('funnel')) funnel().catch(showAnaErr);
 }
 function showAnaErr(e) {
   const el = $('anaErr'); el.classList.remove('hidden');
@@ -621,6 +809,91 @@ function fillFunnelSelect(names) {
   for (const n of names) sel.add(new Option(n, n, false, n === cfg.funnel));
 }
 
+// ---------- music (Windows media controls) ----------
+let mState = null, mArtKey = null, mTimer = null, mTick = null, mBusy = false, mFail = 0;
+const ICO_PLAY = '<path d="M8 5.5v13l11-6.5z"/>', ICO_PAUSE = '<rect x="6.5" y="5" width="4" height="14" rx="1"/><rect x="13.5" y="5" width="4" height="14" rx="1"/>';
+function appName(id) {
+  const s = String(id || '').toLowerCase();
+  if (s.includes('spotify')) return 'Spotify';
+  if (s.includes('msedge')) return 'Edge';
+  if (s.includes('chrome')) return 'Chrome';
+  if (s.includes('firefox')) return 'Firefox';
+  if (s.includes('opera')) return 'Opera';
+  if (s.includes('brave')) return 'Brave';
+  if (s.includes('zunemusic') || s.includes('media.player')) return 'Odtwarzacz multimediów';
+  if (s.includes('applemusic')) return 'Apple Music';
+  if (s.includes('vlc')) return 'VLC';
+  const t = String(id || '').split('!')[0].replace(/\.exe$/i, '').split(/[._]/)[0];
+  return t || '';
+}
+function setupMusic() {
+  clearInterval(mTimer); clearInterval(mTick); mFail = 0;
+  if (!(isOn('music') || islandOn) || !TOKEN) { renderIsland(); return; }
+  musicIdle('Szukam muzyki…', '');
+  pollMusic();
+  mTimer = setInterval(pollMusic, 2000);
+  mTick = setInterval(tickMusic, 1000);
+}
+// kafelek zostaje widoczny: pokazuje co gra, "nic nie gra" albo powód, dla którego muzyka nie działa
+function musicIdle(title, sub) {
+  mState = null; mArtKey = null;
+  const el = $('music'); el.classList.add('idle'); el.classList.remove('paused');
+  $('mArt').removeAttribute('src');
+  $('mTitle').textContent = title; $('mTitle').title = title;
+  $('mSub').textContent = sub; $('mSub').title = sub;
+  renderIsland();
+}
+async function pollMusic() {
+  if (!(isOn('music') || islandOn) || document.hidden || mBusy) return;
+  mBusy = true;
+  try {
+    const m = await api('/media' + (mArtKey != null ? '?have=' + encodeURIComponent(mArtKey) : ''));
+    mFail = 0;
+    if (!m || !m.ok) { musicIdle('Muzyka niedostępna', m && m.error ? String(m.error).slice(0, 160) : 'Windows nie udostępnił sterowania multimediami'); return; }
+    if (!m.has || !(m.title || m.artist)) { musicIdle('Nic teraz nie gra', 'Włącz muzykę w Spotify, YouTube albo innym odtwarzaczu'); return; }
+    const changed = !mState || mState.key !== m.key;
+    if ('art' in m) {
+      if (m.art) { $('mArt').src = 'data:' + (/^image\//.test(m.artType) ? m.artType : 'image/jpeg') + ';base64,' + m.art; mArtKey = m.key; }
+      else if (changed) { $('mArt').removeAttribute('src'); mArtKey = null; }
+    } else if (changed) { $('mArt').removeAttribute('src'); mArtKey = null; }
+    mState = Object.assign(m, {at: Date.now()});
+    $('music').classList.remove('idle');
+    $('mTitle').textContent = m.title || m.artist; $('mTitle').title = m.title || '';
+    const app = appName(m.app);
+    $('mSub').textContent = [m.title ? m.artist : '', app].filter(Boolean).join(' · '); $('mSub').title = $('mSub').textContent;
+    $('mPrev').disabled = !m.canPrev; $('mNext').disabled = !m.canNext; $('mPlay').disabled = !m.canToggle;
+    showPlay(m.status === 'Playing');
+    $('mBar').style.display = m.dur > 0 ? '' : 'none';
+    tickMusic();
+    renderIsland();
+  } catch (e) {
+    if (++mFail >= 3) musicIdle('Muzyka niedostępna', 'Program Roblox Live nie odpowiada: ' + niceErr(e));
+  } finally { mBusy = false; }
+}
+function showPlay(playing) {
+  $('isPlayIco').innerHTML = playing ? ICO_PAUSE : ICO_PLAY;
+  $('island').classList.toggle('paused', !playing);
+  $('mPlayIco').innerHTML = playing ? ICO_PAUSE : ICO_PLAY;
+  $('mPlay').setAttribute('aria-label', playing ? 'Pauza' : 'Odtwarzaj');
+  $('music').classList.toggle('paused', !playing);
+}
+function curPos(m) { return Math.min(m.dur || 0, m.pos + (m.status === 'Playing' ? (Date.now() - m.at) / 1000 : 0)); }
+function tickMusic() {
+  const m = mState; if (!m || !m.has || !(m.dur > 0)) return;
+  const pos = curPos(m);
+  $('mProg').style.width = Math.min(100, pos / m.dur * 100).toFixed(2) + '%';
+  if (islandOn) islandTime();
+}
+async function mediaCmd(cmd) {
+  if (cmd === 'toggle' && mState) { mState.status = mState.status === 'Playing' ? 'Paused' : 'Playing'; mState.pos += (Date.now() - mState.at) / 1000; mState.at = Date.now(); showPlay(mState.status === 'Playing'); }
+  try { await api('/media/cmd', {cmd}); } catch {}
+  setTimeout(pollMusic, 350); setTimeout(pollMusic, 1200);
+}
+$('mPlay').onclick = () => mediaCmd('toggle');
+$('mNext').onclick = () => mediaCmd('next');
+$('mPrev').onclick = () => mediaCmd('prev');
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (isOn('music') || islandOn)) pollMusic(); });
+
 // ---------- window ----------
 const WV = window.chrome && window.chrome.webview;
 let pinned = false;
@@ -642,6 +915,7 @@ function setupHost() {
     if (m.nativeDrag) document.body.classList.add('nd');
   });
   post({cmd: 'hello'});
+  $('btnIsland').classList.remove('hidden');
   $('btnMin').onclick = () => post({cmd: 'min'});
   $('btnX').onclick = () => post({cmd: 'close'});
   // przesuwanie i zmiana rozmiaru: liczymy przesuniecie kursora na ekranie
@@ -661,6 +935,324 @@ function setupHost() {
   document.querySelectorAll('header').forEach(h => track(h, (dx, dy) => post({cmd: 'move', dx, dy}), ev => !document.body.classList.contains('nd') && !ev.target.closest('button,input,select,.wc')));
   document.querySelectorAll('#rz i').forEach(z => track(z, (dx, dy) => post({cmd: 'resize', edge: z.dataset.e, dx, dy})));
 }
+
+// ---------- wyspa: widget zamienia się w pigułkę w prawym górnym rogu ekranu ----------
+// rozmiary w pikselach CSS; okno zmienia program Roblox Live (polecenie 'island')
+const ISL = {c: {w: 252, h: 42, r: 21}, x: {w: 368, h: 156, r: 36}};
+let islandOn = false, islandBusy = false, islandX = false, islLeaveT = null;
+const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function islandPost(on, size, ms) {
+  const d = window.devicePixelRatio || 1, z = ISL[size || 'c'];
+  post({cmd: 'island', on, w: Math.round(z.w * d), h: Math.round(z.h * d), r: Math.round(z.r * d), ms: ms == null ? 360 : ms});
+}
+function playingNow() { return mState && mState.has && (mState.title || mState.artist) ? mState : null; }
+function renderIsland() {
+  if (!islandOn) return;
+  const isl = $('island'), m = playingNow();
+  isl.classList.toggle('game', !m);
+  if (m) {
+    const art = $('mArt').getAttribute('src');
+    for (const id of ['isArt', 'isArt2']) { if (art) $(id).src = art; else $(id).removeAttribute('src'); }
+    $('isTitle').textContent = m.title || m.artist;
+    $('isT2').textContent = m.title || m.artist;
+    $('isS2').textContent = [m.title ? m.artist : '', appName(m.app)].filter(Boolean).join(' · ');
+    $('isPrev').disabled = !m.canPrev; $('isNext').disabled = !m.canNext; $('isPlay').disabled = !m.canToggle;
+    $('isProg').style.visibility = m.dur > 0 ? '' : 'hidden';
+    isl.classList.toggle('paused', m.status !== 'Playing');
+    islandTime();
+  } else {
+    const n = game ? nf.format(game.playing || 0) : '–', name = $('gname').textContent;
+    const thumb = $('thumb').getAttribute('src');
+    $('isTitle').textContent = n + ' ' + (game && game.playing === 1 ? 'gracz' : 'graczy') + ' teraz';
+    $('isLeft').textContent = '';
+    if (thumb) $('isArt2').src = thumb; else $('isArt2').removeAttribute('src');
+    $('isT2').textContent = name;
+    $('isS2').textContent = n + ' graczy teraz';
+    isl.querySelector('.ir3').dataset.hint = 'Nic teraz nie gra. Kliknij, żeby otworzyć widget.';
+  }
+}
+function islandTime() {
+  const m = playingNow(); if (!m) return;
+  if (m.dur > 0) {
+    const pos = curPos(m);
+    $('isLeft').textContent = '-' + fmtT(m.dur - pos);
+    $('isPos').textContent = fmtT(pos); $('isRem').textContent = '-' + fmtT(m.dur - pos);
+    $('isFill').style.width = Math.min(100, pos / m.dur * 100).toFixed(2) + '%';
+  } else $('isLeft').textContent = '';
+}
+function enterIsland(instant) {
+  if (!WV || islandOn || islandBusy) return;
+  if (editing) setEditing(false);
+  $('sheet').classList.remove('on'); $('wsheet').classList.remove('on');
+  islandBusy = true; islandOn = true; islandX = false;
+  const isl = $('island'); isl.classList.remove('x', 'show');
+  document.body.classList.add('melt');
+  setupMusic(); renderIsland();
+  const go = () => {
+    islandPost(true, 'c', instant ? 0 : 380);
+    document.body.classList.add('island');
+    setTimeout(() => { isl.classList.add('show'); islandBusy = false; }, instant ? 0 : 140);
+  };
+  if (instant) go(); else setTimeout(go, 170);
+  if (!cfg.island) { cfg.island = true; saveCfg().catch(() => {}); }
+}
+function exitIsland() {
+  if (!islandOn || islandBusy) return;
+  islandBusy = true; clearTimeout(islLeaveT);
+  const isl = $('island'); isl.classList.remove('show');
+  setTimeout(() => {
+    islandPost(false, 'c', 380);
+    setTimeout(() => {
+      document.body.classList.remove('island');
+      isl.classList.remove('x'); islandOn = false; islandX = false;
+      requestAnimationFrame(() => { document.body.classList.remove('melt'); islandBusy = false; if (universe) { drawSpark(hist); drawHourly(); } if (updInfo && updInfo.available && updSkip !== updInfo.latest) showUpdate(); });
+      setupMusic();
+    }, 330);
+  }, 150);
+  cfg.island = false; saveCfg().catch(() => {});
+}
+function islandGrow(on) {
+  if (!islandOn || islandBusy || islandX === on) return;
+  islandX = on;
+  $('island').classList.toggle('x', on);
+  islandPost(true, on ? 'x' : 'c', on ? 300 : 260);
+}
+$('btnIsland').onclick = () => enterIsland(false);
+$('music').addEventListener('click', ev => { if (editing || ev.target.closest('button')) return; enterIsland(false); });
+$('island').addEventListener('pointerenter', () => { clearTimeout(islLeaveT); islandGrow(true); });
+$('island').addEventListener('pointerleave', () => { clearTimeout(islLeaveT); islLeaveT = setTimeout(() => islandGrow(false), 260); });
+$('island').addEventListener('click', ev => { if (ev.target.closest('button:not(#isOpen)')) return; exitIsland(); });
+$('isPlay').onclick = () => mediaCmd('toggle');
+$('isNext').onclick = () => mediaCmd('next');
+$('isPrev').onclick = () => mediaCmd('prev');
+
+// ---------- aktualizacje z GitHuba ----------
+let updInfo = null, updSkip = null, updPoll = null;
+async function checkUpdate(force) {
+  try {
+    const r = await api('/update/check' + (force ? '?force=1' : ''));
+    updInfo = r;
+    $('verLine').textContent = 'Wersja ' + r.current + (r.available ? ' · dostępna ' + r.latest : r.checkError ? '' : ' · aktualna');
+    if (force && r.checkError) $('verLine').textContent = 'Wersja ' + r.current + ' · ' + r.checkError;
+    if (r.available && (force || updSkip !== r.latest)) showUpdate();
+    return r;
+  } catch { return null; }
+}
+function showUpdate() {
+  if (!updInfo || !updInfo.available) return;
+  if (islandOn) return;   // pokaże się po powrocie z wyspy
+  $('sheet').classList.remove('on'); $('wsheet').classList.remove('on');
+  if (editing) setEditing(false);
+  $('updVer').textContent = updInfo.latest;
+  $('updNotes').textContent = updInfo.notes || '';
+  $('btnUpd').disabled = false; $('btnUpd').classList.remove('busy'); $('btnUpd').textContent = 'UPDATE';
+  $('updState').textContent = 'Masz wersję ' + updInfo.current + '. Ustawienia i historia zostaną.'; $('updState').classList.remove('bad');
+  $('btnUpdLater').classList.remove('hidden');
+  $('updOv').classList.remove('hidden');
+}
+async function applyUpdate() {
+  const b = $('btnUpd');
+  b.disabled = true; b.classList.add('busy'); b.textContent = 'POBIERAM';
+  $('btnUpdLater').classList.add('hidden');
+  $('updState').classList.remove('bad'); $('updState').textContent = 'Pobieram nową wersję z GitHuba…';
+  try { await api('/update/apply', {}); } catch (e) { return updFail('Nie udało się zacząć: ' + niceErr(e)); }
+  clearInterval(updPoll);
+  updPoll = setInterval(async () => {
+    let r; try { r = await api('/update/state'); } catch { return; }
+    if (r.state === 'restarting') {
+      clearInterval(updPoll);
+      b.textContent = 'RESTART'; $('updState').textContent = 'Instaluję i uruchamiam widget ponownie…';
+      if (!WV) setTimeout(() => { try { window.close(); } catch {} }, 1500);
+    } else if (r.state === 'error') { clearInterval(updPoll); updFail(r.error || 'Coś poszło nie tak'); }
+    else if (r.state !== 'downloading') { clearInterval(updPoll); updFail('Aktualizacja się przerwała'); }
+  }, 600);
+}
+function updFail(msg) {
+  const b = $('btnUpd');
+  b.disabled = false; b.classList.remove('busy'); b.textContent = 'SPRÓBUJ PONOWNIE';
+  $('updState').textContent = msg + ' Obecna wersja działa dalej.'; $('updState').classList.add('bad');
+  $('btnUpdLater').classList.remove('hidden');
+}
+$('btnUpd').onclick = applyUpdate;
+$('btnUpdLater').onclick = () => { updSkip = updInfo && updInfo.latest; $('updOv').classList.add('hidden'); };
+$('btnUpdCheck').onclick = async () => {
+  $('btnUpdCheck').disabled = true; $('verLine').textContent = 'Sprawdzam…';
+  const r = await checkUpdate(true);
+  $('btnUpdCheck').disabled = false;
+  if (r && !r.available && !r.checkError) $('verLine').textContent = 'Wersja ' + r.current + ' · masz najnowszą';
+  if (!r) $('verLine').textContent = 'Nie sprawdziłem: program Roblox Live nie odpowiada';
+};
+
+// ---------- widgets: układ, tryb edycji ----------
+const WIDGETS = [
+  {id: 'players', name: 'Gracze teraz', desc: 'Duża liczba z wykresem', def: 'L'},
+  {id: 'visits', name: 'Wizyty', desc: 'Ze zmianą z 24 h', def: 'S'},
+  {id: 'favs', name: 'Ulubione', desc: 'Ze zmianą z 24 h', def: 'S'},
+  {id: 'likes', name: 'Polubienia', desc: 'Procent łapek w górę', def: 'S'},
+  {id: 'maxp', name: 'Graczy na serwer', desc: 'Limit z ustawień gry', def: 'S'},
+  {id: 'hourly', name: 'Wykres godzinowy', desc: 'Gracze w ostatnich 24 h', def: 'L'},
+  {id: 'music', name: 'Muzyka', desc: 'Co gra w Windows, z przyciskami', def: 'L'},
+  {id: 'dau', name: 'Gracze dziennie', desc: 'Wymaga klucza API', def: 'S'},
+  {id: 'rev', name: 'Robux dziennie', desc: 'Wymaga klucza API', def: 'S'},
+  {id: 'd1', name: 'Retencja D1', desc: 'Wymaga klucza API', def: 'S'},
+  {id: 'sess', name: 'Średnia sesja', desc: 'Wymaga klucza API', def: 'S'},
+  {id: 'funnel', name: 'Lejek', desc: 'Kroki z AnalyticsService, wymaga klucza API', def: 'L'}
+];
+const SIZES = ['S', 'M', 'L'], SIZE_NAME = {S: 'Mały', M: 'Średni', L: 'Duży'};
+let layout = [], editing = false, lp = null, drag = null;
+function defLayout() {
+  return WIDGETS.map(w => ({id: w.id, on: w.id === 'music' ? cfg.music !== false : ANA.includes(w.id) ? !!cfg.apiKey : true, size: w.def}));
+}
+function initLayout() {
+  const def = defLayout(), known = new Set(WIDGETS.map(w => w.id)), seen = new Set();
+  const out = [];
+  if (Array.isArray(cfg.layout)) for (const e of cfg.layout) {
+    if (!e || !known.has(e.id) || seen.has(e.id)) continue;
+    seen.add(e.id); out.push({id: e.id, on: e.on !== false, size: SIZES.includes(e.size) ? e.size : WIDGETS.find(w => w.id === e.id).def});
+  }
+  for (const d of def) if (!seen.has(d.id)) out.push(d);
+  layout = out;
+  applyLayout();
+}
+const isOn = id => { const e = layout.find(x => x.id === id); return !!(e && e.on); };
+const panelOf = id => document.querySelector('#main > .panel[data-w="' + id + '"]');
+function applyLayout() {
+  const main = $('main'), anchor = $('anaErr');
+  for (const e of layout) {
+    const el = panelOf(e.id); if (!el) continue;
+    main.insertBefore(el, anchor);
+    el.classList.toggle('off', !e.on);
+    for (const s of SIZES) el.classList.toggle('sz-' + s, e.size === s);
+    const sb = el.querySelector('.pb.sz'); if (sb) sb.textContent = SIZE_NAME[e.size];
+  }
+  $('emptyNote').classList.toggle('hidden', layout.some(e => e.on));
+  document.body.classList.toggle('nokey', !cfg.apiKey);
+}
+let saveT = null;
+function saveLayout() {
+  cfg.layout = layout.map(e => ({id: e.id, on: e.on, size: e.size}));
+  cfg.music = isOn('music');
+  clearTimeout(saveT); saveT = setTimeout(() => saveCfg().catch(() => {}), 400);
+}
+function widgetChanged(id) {
+  if (id === 'music') setupMusic();
+  if (ANA.includes(id) && isOn(id)) analytics();
+  if (universe && (id === 'players' || id === 'hourly')) requestAnimationFrame(() => { drawSpark(hist); drawHourly(); });
+}
+function setEditing(on) {
+  editing = !!on;
+  document.body.classList.toggle('editing', editing);
+  $('editbar').classList.toggle('hidden', !editing);
+  document.querySelectorAll('#main > .panel').forEach(el => {
+    el.querySelectorAll('.pb').forEach(b => b.remove());
+    if (!editing) return;
+    const id = el.dataset.w, e = layout.find(x => x.id === id);
+    const rm = document.createElement('button'); rm.className = 'pb rm'; rm.textContent = '−'; rm.title = 'Schowaj'; rm.setAttribute('aria-label', 'Schowaj widget ' + (WIDGETS.find(w => w.id === id) || {}).name);
+    rm.onclick = ev => { ev.stopPropagation(); e.on = false; applyLayout(); saveLayout(); widgetChanged(id); };
+    const sz = document.createElement('button'); sz.className = 'pb sz'; sz.textContent = SIZE_NAME[e.size]; sz.title = 'Zmień rozmiar';
+    sz.onclick = ev => { ev.stopPropagation(); e.size = SIZES[(SIZES.indexOf(e.size) + 1) % SIZES.length]; applyLayout(); saveLayout(); widgetChanged(id); };
+    el.append(rm, sz);
+  });
+  if (!editing) { $('wsheet').classList.remove('on'); saveLayout(); }
+}
+function openWidgets() {
+  const list = $('wlist'); list.innerHTML = '';
+  for (const w of WIDGETS) {
+    const e = layout.find(x => x.id === w.id);
+    const row = document.createElement('label'); row.className = 'sw wrow';
+    const t = document.createElement('span'); t.className = 'wt';
+    const b = document.createElement('b'); b.textContent = w.name;
+    const d = document.createElement('span'); d.textContent = w.desc;
+    t.append(b, d);
+    const inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = e.on;
+    inp.onchange = () => {
+      e.on = inp.checked;
+      // nowo dodany widget idzie na koniec, tak jak w telefonie
+      if (e.on) { layout.splice(layout.indexOf(e), 1); layout.push(e); }
+      applyLayout(); if (editing) setEditing(true); saveLayout(); widgetChanged(w.id);
+    };
+    const tr = document.createElement('span'); tr.className = 'tr';
+    row.append(t, inp, tr); list.append(row);
+  }
+  $('wsheet').classList.add('on');
+}
+function layoutFromDom() {
+  const order = [...document.querySelectorAll('#main > .panel')].map(el => el.dataset.w);
+  layout.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+}
+// przytrzymaj panel (ok. pół sekundy), żeby wejść w tryb edycji i od razu go przenieść
+$('main').addEventListener('pointerdown', ev => {
+  if (ev.button !== 0) return;
+  const el = ev.target.closest('#main > .panel'); if (!el) return;
+  if (editing) {
+    if (ev.target.closest('.pb')) return;
+    ev.preventDefault(); startDrag(el, ev); return;
+  }
+  if (ev.target.closest('button,input,select,a')) return;
+  clearTimeout(lp && lp.t);
+  lp = {x: ev.clientX, y: ev.clientY, id: ev.pointerId, t: setTimeout(() => { const p = lp; lp = null; setEditing(true); startDrag(el, {clientX: p.x, clientY: p.y, pointerId: p.id}); if (navigator.vibrate) navigator.vibrate(10); }, 450)};
+});
+window.addEventListener('pointermove', ev => { if (lp && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 6) { clearTimeout(lp.t); lp = null; } }, {passive: true});
+window.addEventListener('pointerup', () => { if (lp) { clearTimeout(lp.t); lp = null; } });
+window.addEventListener('pointercancel', () => { if (lp) { clearTimeout(lp.t); lp = null; } });
+function startDrag(el, ev) {
+  if (drag) return;
+  const r = el.getBoundingClientRect();
+  drag = {el, ox: ev.clientX - r.left, oy: ev.clientY - r.top, x: ev.clientX, y: ev.clientY, scroll: null};
+  el.classList.add('dragging'); el.style.pointerEvents = 'none';
+  try { if (ev.pointerId != null) $('main').setPointerCapture(ev.pointerId); } catch {}
+  window.addEventListener('pointermove', dragMove);
+  window.addEventListener('pointerup', dragEnd);
+  window.addEventListener('pointercancel', dragEnd);
+  drag.scroll = setInterval(dragScroll, 16);
+  dragMove(ev);
+}
+function placeDragged() {
+  const {el} = drag;
+  el.style.transform = '';
+  const r = el.getBoundingClientRect();
+  el.style.transform = 'translate(' + (drag.x - drag.ox - r.left).toFixed(1) + 'px,' + (drag.y - drag.oy - r.top).toFixed(1) + 'px) scale(1.03)';
+}
+function dragMove(ev) {
+  if (!drag) return;
+  drag.x = ev.clientX; drag.y = ev.clientY;
+  const {el} = drag, main = $('main');
+  const hit = document.elementFromPoint(drag.x, drag.y);
+  const t = hit && hit.closest('#main > .panel');
+  if (t && t !== el && !t.classList.contains('off')) {
+    const tr = t.getBoundingClientRect(), mw = main.getBoundingClientRect().width;
+    const after = tr.width < mw * .6 ? drag.x > tr.left + tr.width / 2 : drag.y > tr.top + tr.height / 2;
+    const ref = after ? t.nextElementSibling : t;
+    if (ref !== el && el.nextElementSibling !== ref) main.insertBefore(el, ref);
+  }
+  placeDragged();
+}
+function dragScroll() {
+  if (!drag) return;
+  const app = document.querySelector('.app'), r = app.getBoundingClientRect(), edge = 44;
+  const bottom = r.bottom - (editing ? 64 : 0);
+  let dy = 0;
+  if (drag.y < r.top + edge) dy = -Math.ceil((r.top + edge - drag.y) / 4);
+  else if (drag.y > bottom - edge) dy = Math.ceil((drag.y - bottom + edge) / 4);
+  if (dy) { const before = app.scrollTop; app.scrollTop += dy; if (app.scrollTop !== before) placeDragged(); }
+}
+function dragEnd() {
+  if (!drag) return;
+  const {el} = drag;
+  clearInterval(drag.scroll);
+  window.removeEventListener('pointermove', dragMove);
+  window.removeEventListener('pointerup', dragEnd);
+  window.removeEventListener('pointercancel', dragEnd);
+  el.classList.remove('dragging'); el.style.transform = ''; el.style.pointerEvents = '';
+  drag = null;
+  layoutFromDom(); applyLayout(); saveLayout();
+  if (universe) requestAnimationFrame(() => { drawSpark(hist); drawHourly(); });
+}
+$('eAdd').onclick = openWidgets;
+$('eDone').onclick = () => setEditing(false);
+$('eReset').onclick = () => { layout = defLayout(); applyLayout(); setEditing(true); saveLayout(); setupMusic(); analytics(); if (universe) requestAnimationFrame(() => { drawSpark(hist); drawHourly(); }); };
+$('wClose').onclick = () => $('wsheet').classList.remove('on');
+$('btnEdit').onclick = () => { $('sheet').classList.remove('on'); setEditing(true); };
 
 // ---------- settings ----------
 async function openSettings() {
@@ -684,9 +1276,11 @@ async function saveSettings() {
   if (!pid) { $('setErr').textContent = 'Nie rozpoznaję linku. Wklej link w stylu roblox.com/games/123456… albo sam numer.'; return; }
   const keyChanged = $('inKey').value.trim() !== cfg.apiKey;
   cfg.every = Number(segGet('every')) || 60;
-  cfg.apiKey = $('inKey').value.trim().replace(/[\r\n]/g, '');
   cfg.funnel = $('inFunnel').value || cfg.funnel;
   cfg.days = Number(segGet('days')) || 7;
+  if (!cfg.apiKey && $('inKey').value.trim()) for (const e of layout) if (ANA.includes(e.id)) e.on = true;
+  cfg.apiKey = $('inKey').value.trim().replace(/[\r\n]/g, '');
+  cfg.layout = layout; cfg.music = isOn('music');
   if (!cfg.games.some(g => g.placeId === pid)) cfg.games.unshift({placeId: pid, name: ''});
   cfg.games = cfg.games.slice(0, 8);
   const gameChanged = pid !== cfg.placeId;
@@ -695,6 +1289,7 @@ async function saveSettings() {
   catch (e) { $('setErr').textContent = 'Nie zapisałem ustawień: ' + niceErr(e); return; }
   $('sheet').classList.remove('on');
   hideGate();
+  applyLayout();
   if (gameChanged) resetGame();
   schedule();
   await refresh();
@@ -727,7 +1322,10 @@ $('btnRefresh').onclick = () => { refresh(); analytics(); };
 $('btnSettings').onclick = openSettings;
 $('btnPin').onclick = togglePin;
 $('foot').onclick = () => { refresh(); analytics(); };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') $('sheet').classList.remove('on'); if (e.key === 'F5') { e.preventDefault(); refresh(); analytics(); } });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if ($('wsheet').classList.contains('on')) $('wsheet').classList.remove('on'); else if ($('sheet').classList.contains('on')) $('sheet').classList.remove('on'); else if (editing) setEditing(false); }
+  if (e.key === 'F5') { e.preventDefault(); refresh(); analytics(); }
+});
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
 $('btnClose').onclick = $('btnCancel').onclick = () => $('sheet').classList.remove('on');
 $('btnSave').onclick = saveSettings;
@@ -746,9 +1344,14 @@ setInterval(() => api('/ping').catch(() => {}), 20000);
     return;
   }
   await loadCfg();
+  initLayout();
   setupHost();
+  setTimeout(() => checkUpdate(false), 8000);
+  setInterval(() => checkUpdate(false), 3 * 3600e3);
   setTimeout(applyWindow, 1200);
+  setupMusic();
   if (!cfg.placeId) { showFirstRun(); return; }
+  if (cfg.island && WV) enterIsland(true);
   schedule();
   await refresh();
   analytics();

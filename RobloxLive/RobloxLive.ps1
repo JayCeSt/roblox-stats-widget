@@ -41,6 +41,9 @@ public static class RLWin {
   [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);
   [DllImport("user32.dll")] public static extern uint GetDpiForSystem();
   [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr h, int a, ref int v, int s);
+  [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
+  [DllImport("gdi32.dll")] public static extern IntPtr CreateRoundRectRgn(int x1, int y1, int x2, int y2, int w, int h);
+  [DllImport("user32.dll")] public static extern int SetWindowRgn(IntPtr h, IntPtr rgn, bool redraw);
   public static IntPtr Find(string prefix) {
     IntPtr found = IntPtr.Zero;
     EnumWindows(delegate (IntPtr h, IntPtr p) {
@@ -90,7 +93,8 @@ Log "start port=$port"
 
 $http = New-Object System.Net.Http.HttpClient
 $http.Timeout = [TimeSpan]::FromSeconds(25)
-$http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/1.2')
+$AppVersion = '1.6.0'
+$http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
 $allowedHosts = @('apis.roblox.com', 'games.roblox.com', 'thumbnails.roblox.com')
 $script:pending = New-Object System.Collections.ArrayList
 $script:ctxTask = $listener.GetContextAsync()
@@ -145,6 +149,103 @@ function Finish-Proxy($p) {
   SendJson $p.ctx @{ status = [int]$resp.StatusCode; text = [Text.Encoding]::UTF8.GetString($bytes) }
 }
 
+# ---------- aktualizacje: plik version.json i zip z repo JayCeSt/roblox-stats-widget na GitHubie ----------
+$updBase = 'https://raw.githubusercontent.com/JayCeSt/roblox-stats-widget/main/'
+$updHttp = New-Object System.Net.Http.HttpClient
+$updHttp.Timeout = [TimeSpan]::FromMinutes(5)
+$updHttp.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
+$script:updInfo = $null; $script:updAt = [DateTime]::MinValue; $script:updErr = ''
+$script:upd = @{ state = 'idle'; error = '' }   # idle, downloading, restarting, error
+$script:updTask = $null; $script:quitAt = $null
+function Test-Newer([string]$v) { try { return ([version]$v) -gt ([version]$AppVersion) } catch { return $false } }
+function Get-UpdateState {
+  $i = $script:updInfo
+  return @{ current = $AppVersion; latest = $(if ($i) { $i.version } else { '' }); notes = $(if ($i) { $i.notes } else { '' })
+            available = [bool]($i -and (Test-Newer $i.version)); state = $script:upd.state; error = $script:upd.error; checkError = $script:updErr }
+}
+function Start-UpdateCheck($ctx, [bool]$force) {
+  if (-not $force -and $script:updInfo -and ([DateTime]::Now - $script:updAt).TotalMinutes -lt 20) { SendJson $ctx (Get-UpdateState); return }
+  $u = $updBase + 'version.json?t=' + [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+  [void]$script:pending.Add(@{ ctx = $ctx; task = $updHttp.GetStringAsync($u); kind = 'updcheck' })
+}
+function Finish-UpdateCheck($p) {
+  if ($p.task.IsFaulted -or $p.task.IsCanceled) {
+    $script:updErr = 'Nie sprawdziłem aktualizacji: brak połączenia z GitHubem'
+    if ($p.task.Exception) { Log ("update check: " + $p.task.Exception.GetBaseException().Message) }
+    SendJson $p.ctx (Get-UpdateState); return
+  }
+  try {
+    $j = [string]$p.task.Result | ConvertFrom-Json
+    $v = [string]$j.version; $z = [string]$j.zip; $h = ([string]$j.sha256).ToLower()
+    if ($v -notmatch '^\d+(\.\d+){1,3}$') { throw 'zły numer wersji' }
+    if ($z -notmatch '^[A-Za-z0-9_-]+(/[A-Za-z0-9_.-]+)*\.zip$' -or $z.Contains('..')) { throw 'zła ścieżka zipa' }
+    if ($h -notmatch '^[0-9a-f]{64}$') { throw 'zła suma kontrolna' }
+    $script:updInfo = @{ version = $v; zip = $z; sha256 = $h; notes = ([string]$j.notes).Substring(0, [Math]::Min(400, ([string]$j.notes).Length)) }
+    $script:updAt = [DateTime]::Now; $script:updErr = ''
+  } catch { $script:updErr = 'Plik wersji w repo jest nieczytelny'; Log ("update check: " + $_.Exception.Message) }
+  SendJson $p.ctx (Get-UpdateState)
+}
+function Start-UpdateApply($ctx) {
+  $i = $script:updInfo
+  if (-not $i -or -not (Test-Newer $i.version)) { SendJson $ctx (Get-UpdateState); return }
+  if ($script:upd.state -eq 'downloading' -or $script:upd.state -eq 'restarting') { SendJson $ctx (Get-UpdateState); return }
+  $script:upd = @{ state = 'downloading'; error = '' }
+  $script:updTask = $updHttp.GetByteArrayAsync($updBase + $i.zip + '?v=' + $i.version)
+  Log ("update: pobieram " + $i.version)
+  SendJson $ctx (Get-UpdateState)
+}
+$updaterScript = @'
+param([int]$WaitPid, [string]$Src, [string]$Dst, [string]$Log)
+# Podmienia pliki Roblox Live po zamknieciu starej wersji. Ustawienia w %APPDATA%\RobloxLive zostaja.
+function L($m) { try { Add-Content -Path $Log -Value ((Get-Date).ToString('s') + '  update: ' + $m) -Encoding UTF8 } catch {} }
+try { Wait-Process -Id $WaitPid -Timeout 40 -ErrorAction SilentlyContinue } catch {}
+Start-Sleep -Milliseconds 900
+$bak = Join-Path (Split-Path $Src -Parent) 'old'
+$ok = $false
+try {
+  New-Item -ItemType Directory -Force -Path $bak | Out-Null
+  Copy-Item -Path (Join-Path $Dst '*') -Destination $bak -Recurse -Force -ErrorAction Stop
+  for ($i = 1; $i -le 6 -and -not $ok; $i++) {
+    try { Copy-Item -Path (Join-Path $Src '*') -Destination $Dst -Recurse -Force -ErrorAction Stop; $ok = $true }
+    catch { L ("proba $i" + ': ' + $_.Exception.Message); Start-Sleep -Seconds 2 }
+  }
+  if ($ok) { L 'nowa wersja skopiowana' }
+  else { Copy-Item -Path (Join-Path $bak '*') -Destination $Dst -Recurse -Force; L 'nie udalo sie, przywrocono poprzednia wersje' }
+} catch { L $_.Exception.Message }
+try { Get-ChildItem -Path $Dst -Recurse -File | Unblock-File } catch {}
+Start-Process -FilePath (Join-Path $Dst 'Roblox Live.cmd') -WorkingDirectory $Dst
+'@
+function Finish-UpdateDownload {
+  $t = $script:updTask; $script:updTask = $null
+  try {
+    if ($t.IsFaulted -or $t.IsCanceled) { $m = 'brak połączenia'; if ($t.Exception) { $m = $t.Exception.GetBaseException().Message }; throw "Nie pobrałem aktualizacji: $m" }
+    $bytes = [byte[]]$t.Result
+    if ($bytes.Length -lt 20000) { throw 'Pobrany plik jest za mały' }
+    $sha = [Security.Cryptography.SHA256]::Create()
+    $hash = ([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace('-', '').ToLower()
+    if ($hash -ne $script:updInfo.sha256) { throw 'Pobrany plik się nie zgadza (GitHub mógł jeszcze nie odświeżyć). Spróbuj za kilka minut.' }
+    $dir = Join-Path $env:TEMP ('RobloxLive-update-' + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $zip = Join-Path $dir 'RobloxLive.zip'
+    [IO.File]::WriteAllBytes($zip, $bytes)
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [IO.Compression.ZipFile]::ExtractToDirectory($zip, (Join-Path $dir 'x'))
+    $src = Join-Path $dir 'x\RobloxLive'
+    foreach ($need in @('RobloxLive.ps1', 'index.html', 'Roblox Live.cmd')) { if (-not (Test-Path -LiteralPath (Join-Path $src $need))) { throw "W paczce brakuje pliku $need" } }
+    $up = Join-Path $dir 'update.ps1'
+    [IO.File]::WriteAllText($up, $updaterScript, (New-Object Text.UTF8Encoding($true)))
+    $ps = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $argLine = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $up + '" -WaitPid ' + $PID + ' -Src "' + $src + '" -Dst "' + $root.TrimEnd('\') + '" -Log "' + $logPath + '"'
+    Start-Process -FilePath $ps -ArgumentList $argLine -WindowStyle Hidden
+    Log ("update: " + $script:updInfo.version + " gotowa, restart")
+    $script:upd = @{ state = 'restarting'; error = '' }
+    $script:quitAt = (Get-Date).AddMilliseconds(1800)
+  } catch {
+    $script:upd = @{ state = 'error'; error = $_.Exception.Message }
+    Log ("update: " + $_.Exception.Message)
+  }
+}
+
 $histDir = Join-Path $data 'history'
 New-Item -ItemType Directory -Force -Path $histDir | Out-Null
 $script:pruned = @{}
@@ -157,6 +258,122 @@ function Prune-History([string]$file) {
     $keep = @($all | Where-Object { $t = 0L; [int64]::TryParse(($_.Split(',')[0]), [ref]$t) -and $t -ge $cut })
     if ($keep.Count -lt $all.Count) { [IO.File]::WriteAllText($file, (($keep -join "`n") + "`n")) }
   } catch { Log ("prune: " + $_.Exception.Message) }
+}
+
+# ---------- muzyka: sterowanie multimediami Windows (to samo co przy klawiszach glosnosci) ----------
+$script:media = $null; $script:mediaErr = $null; $script:mediaErrAt = [DateTime]::MinValue; $script:asTaskOp = $null
+$script:art = @{ key = $null; b64 = ''; type = ''; tries = 0 }
+function Get-WinRtType([string]$name, [string]$winmd) {
+  # najpierw zapis z nawiasami, tak jak w PowerShell 5.1 laduje sie typy Windows Runtime
+  $t = $null
+  try { $t = Invoke-Expression ("[$name, $winmd, ContentType = WindowsRuntime]") } catch { Log ("media typ $name (1): " + $_.Exception.Message) }
+  if (-not $t) { try { $t = [Type]::GetType("$name, $winmd, ContentType=WindowsRuntime") } catch {} }
+  if (-not $t) { try { $t = Invoke-Expression ("[$name]") } catch {} }
+  if (-not $t) { throw "brak typu $name" }
+  return $t
+}
+function Await-WinRT($op, [type]$t, [int]$ms = 3000) {
+  $task = $script:asTaskOp.MakeGenericMethod($t).Invoke($null, @($op))
+  if (-not $task.Wait($ms)) { throw 'Windows nie odpowiedział na czas' }
+  return $task.Result
+}
+function Init-Media {
+  if ($script:media) { return }
+  # po bledzie probuje ponownie co 30 s, a nie dopiero po restarcie
+  if ($script:mediaErr -and ([DateTime]::Now - $script:mediaErrAt).TotalSeconds -lt 30) { return }
+  try {
+    Add-Type -AssemblyName System.Runtime.WindowsRuntime
+    $script:asTaskOp = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+      $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' } | Select-Object -First 1
+    if (-not $script:asTaskOp) { throw 'brak AsTask w System.Runtime.WindowsRuntime' }
+    $script:tMgr    = Get-WinRtType 'Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager' 'Windows.Media.Control'
+    $script:tProps  = Get-WinRtType 'Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties' 'Windows.Media.Control'
+    try { $script:tStream = Get-WinRtType 'Windows.Storage.Streams.IRandomAccessStreamWithContentType' 'Windows.Storage.Streams' } catch { $script:tStream = $null; Log ("media okladki: " + $_.Exception.Message) }
+    try { $script:tReader = Get-WinRtType 'Windows.Storage.Streams.DataReader' 'Windows.Storage.Streams' } catch { $script:tReader = $null }
+    $script:media = Await-WinRT ($script:tMgr::RequestAsync()) $script:tMgr 10000
+    if (-not $script:media) { throw 'RequestAsync nie zwrócił menedżera multimediów' }
+    $script:mediaErr = $null
+    Log ('media: ok, PowerShell ' + $PSVersionTable.PSVersion + ', watek ' + [Threading.Thread]::CurrentThread.GetApartmentState())
+  } catch {
+    $script:media = $null
+    $script:mediaErr = $_.Exception.Message; $script:mediaErrAt = [DateTime]::Now
+    Log ("media: " + $script:mediaErr)
+  }
+}
+function Get-MediaSession {
+  # sesja, ktora wlasnie gra, a jak zadna nie gra, to ta, ktora Windows uznaje za biezaca
+  $cur = $null
+  try { $cur = $script:media.GetCurrentSession() } catch {}
+  try {
+    $all = $script:media.GetSessions()
+    if ($all) {
+      $n = [int]$all.Count
+      for ($i = 0; $i -lt $n; $i++) {
+        $x = $all[$i]
+        try { if ([string]$x.GetPlaybackInfo().PlaybackStatus -eq 'Playing') { return $x } } catch {}
+      }
+      if (-not $cur -and $n -gt 0) { $cur = $all[0] }
+    }
+  } catch {}
+  return $cur
+}
+function Read-Art($thumb) {
+  $st = Await-WinRT ($thumb.OpenReadAsync()) $script:tStream
+  $type = [string]$st.ContentType
+  try {
+    $ns = [System.IO.WindowsRuntimeStreamExtensions]::AsStreamForRead($st)
+    $ms = New-Object IO.MemoryStream; $ns.CopyTo($ms); $ns.Dispose()
+    $bytes = $ms.ToArray()
+  } catch {
+    $size = [uint32]$st.Size
+    $dr = [Activator]::CreateInstance($script:tReader, [object[]]@($st.GetInputStreamAt(0)))
+    [void](Await-WinRT ($dr.LoadAsync($size)) ([uint32]))
+    $bytes = New-Object byte[] $size; $dr.ReadBytes($bytes)
+  }
+  return @{ b64 = [Convert]::ToBase64String($bytes); type = $type }
+}
+function Get-Media([string]$have) {
+  Init-Media
+  if (-not $script:media) { return @{ ok = $false; error = ('Windows nie udostępnił sterowania multimediami: ' + $script:mediaErr) } }
+  try {
+    $s = Get-MediaSession
+    if (-not $s) { return @{ ok = $true; has = $false } }
+    $p = Await-WinRT ($s.TryGetMediaPropertiesAsync()) $script:tProps
+  } catch { Log ("media sesja: " + $_.Exception.Message); return @{ ok = $false; error = ('Nie odczytałem utworu: ' + $_.Exception.Message) } }
+  $pb = $s.GetPlaybackInfo(); $tl = $s.GetTimelineProperties(); $c = $pb.Controls
+  $status = [string]$pb.PlaybackStatus
+  $key = [string]$p.Title + '|' + [string]$p.Artist + '|' + [string]$p.AlbumTitle
+  $pos = $tl.Position.TotalSeconds; $dur = ($tl.EndTime - $tl.StartTime).TotalSeconds
+  if ($status -eq 'Playing') {
+    $age = ([DateTimeOffset]::Now - $tl.LastUpdatedTime).TotalSeconds
+    $rate = 1.0; if ($pb.PlaybackRate) { $rate = [double]$pb.PlaybackRate }
+    if ($age -gt 0 -and $age -lt 3600) { $pos += $age * $rate }
+  }
+  $r = @{ ok = $true; has = $true; key = $key; title = [string]$p.Title; artist = [string]$p.Artist; album = [string]$p.AlbumTitle
+          status = $status; app = [string]$s.SourceAppUserModelId; pos = [Math]::Round([Math]::Max(0, $pos), 1); dur = [Math]::Round([Math]::Max(0, $dur), 1)
+          canPrev = [bool]$c.IsPreviousEnabled; canNext = [bool]$c.IsNextEnabled
+          canToggle = [bool]($c.IsPlayPauseToggleEnabled -or $c.IsPlayEnabled -or $c.IsPauseEnabled) }
+  if ($have -ne $key) {
+    if ($script:art.key -ne $key) { $script:art = @{ key = $key; b64 = ''; type = ''; tries = 0 } }
+    if (-not $script:art.b64 -and $p.Thumbnail -and $script:tStream -and $script:art.tries -lt 8) {
+      $script:art.tries++
+      try { $a = Read-Art $p.Thumbnail; $script:art.b64 = $a.b64; $script:art.type = $a.type } catch { Log ("art: " + $_.Exception.Message) }
+    }
+    $r.art = $script:art.b64; $r.artType = $script:art.type
+  }
+  return $r
+}
+function Invoke-MediaCmd([string]$cmd) {
+  Init-Media
+  if (-not $script:media) { return $false }
+  $s = Get-MediaSession
+  if (-not $s) { return $false }
+  $op = $null
+  if ($cmd -eq 'toggle') { $op = $s.TryTogglePlayPauseAsync() }
+  elseif ($cmd -eq 'next') { $op = $s.TrySkipNextAsync() }
+  elseif ($cmd -eq 'prev') { $op = $s.TrySkipPreviousAsync() }
+  if (-not $op) { return $false }
+  return [bool](Await-WinRT $op ([bool]))
 }
 
 $startupLnk = Join-Path ([Environment]::GetFolderPath('Startup')) 'Roblox Live.lnk'
@@ -173,6 +390,7 @@ function New-Shortcut([string]$path) {
   $s.Save()
 }
 function Set-Pin([bool]$on) {
+  if ($script:form -and $script:isl) { $script:isl.pinned = $on; Save-Window; return }
   if ($script:form) { $script:form.TopMost = $on; Save-Window; return }
   $h = [RLWin]::Find($TitlePrefix)                      # tryb zapasowy (okno Edge)
   if ($h -ne [IntPtr]::Zero) { $after = if ($on) { [IntPtr](-1) } else { [IntPtr](-2) }; [void][RLWin]::SetWindowPos($h, $after, 0, 0, 0, 0, 0x0013) }
@@ -193,6 +411,9 @@ function Handle($ctx) {
   }
   switch ($path) {
     '/ping'   { SendJson $ctx @{ ok = $true } }
+    '/update/check' { Start-UpdateCheck $ctx ([string]$req.QueryString['force'] -eq '1') }
+    '/update/state' { SendJson $ctx (Get-UpdateState) }
+    '/update/apply' { Start-UpdateApply $ctx }
     '/proxy'  { Start-Proxy $ctx $body }
     '/config' {
       if ($req.HttpMethod -eq 'POST') {
@@ -233,6 +454,8 @@ function Handle($ctx) {
         SendJson $ctx $sb.ToString()
       }
     }
+    '/media' { $mr = $null; try { $mr = Get-Media ([string]$req.QueryString['have']) } catch { Log ("media: " + $_.Exception.Message); $mr = @{ ok = $false; error = $_.Exception.Message } }; SendJson $ctx $mr }
+    '/media/cmd' { SendJson $ctx @{ ok = (Invoke-MediaCmd ([string]$body.cmd)) } }
     '/state'  { SendJson $ctx @{ autostart = (Test-Path $startupLnk); host = $(if ($script:form) { 'wv2' } else { 'edge' }) } }
     '/window' { Set-Pin ([bool]$body.top); SendJson $ctx @{ ok = $true } }
     '/autostart' {
@@ -249,6 +472,7 @@ function Handle($ctx) {
 }
 
 function Pump-Server {
+  if ($script:updTask -and $script:updTask.IsCompleted) { Finish-UpdateDownload }
   for ($i = 0; $i -lt 8 -and $script:ctxTask.IsCompleted; $i++) {
     if ($script:ctxTask.IsFaulted) { $script:ctxTask = $listener.GetContextAsync(); continue }
     $ctx = $script:ctxTask.Result
@@ -263,7 +487,7 @@ function Pump-Server {
     foreach ($p in @($script:pending)) {
       if ($p.task.IsCompleted) {
         $script:pending.Remove($p)
-        try { Finish-Proxy $p } catch { Log ("proxy: " + $_.Exception.Message); SendJson $p.ctx @{ status = 0; error = $_.Exception.Message } }
+        try { if ($p.kind -eq 'updcheck') { Finish-UpdateCheck $p } else { Finish-Proxy $p } } catch { Log ("proxy: " + $_.Exception.Message); SendJson $p.ctx @{ status = 0; error = $_.Exception.Message } }
       }
     }
   }
@@ -280,8 +504,78 @@ $url = "http://localhost:$port/?t=$token"
 # ---------- okno bez ramki z WebView2 ----------
 function Save-Window {
   if (-not $script:form -or $script:form.WindowState -ne 'Normal') { return }
-  $b = $script:form.Bounds
-  try { @{ x = $b.X; y = $b.Y; w = $b.Width; h = $b.Height; top = $script:form.TopMost } | ConvertTo-Json | Set-Content -Path $wndPath -Encoding UTF8 } catch {}
+  $b = $script:form.Bounds; $top = $script:form.TopMost
+  if ($script:isl) { $b = $script:isl.normal; $top = $script:isl.pinned }   # w trybie wyspy zapisujemy zwykle okno
+  try { @{ x = $b.X; y = $b.Y; w = $b.Width; h = $b.Height; top = $top } | ConvertTo-Json | Set-Content -Path $wndPath -Encoding UTF8 } catch {}
+}
+
+# ---------- wyspa: okno zmienia sie w pigulke w prawym gornym rogu ekranu ----------
+$script:isl = $null; $script:anim = $null; $script:minSize = $null
+function Get-WinScale { try { return [RLWin]::GetDpiForWindow($script:form.Handle) / 96.0 } catch { return 1.0 } }
+function Set-WinRegion([int]$w, [int]$h, [int]$r) {
+  $hw = $script:form.Handle
+  if ($r -le 0) { [void][RLWin]::SetWindowRgn($hw, [IntPtr]::Zero, $true); return }
+  $d = [Math]::Min(2 * $r, [Math]::Min($w, $h))
+  $rg = [RLWin]::CreateRoundRectRgn(0, 0, $w + 1, $h + 1, $d, $d)   # region przejmuje Windows, nie zwalniamy go
+  [void][RLWin]::SetWindowRgn($hw, $rg, $true)
+}
+function Set-DwmBorder([bool]$on) {
+  try { $c = $(if ($on) { 0x00403A36 } else { -2 }); [void][RLWin]::DwmSetWindowAttribute($script:form.Handle, 34, [ref]$c, 4) } catch {}
+}
+function Start-WinAnim([System.Drawing.Rectangle]$to, [int]$r0, [int]$r1, [int]$ms, [string]$done) {
+  if ($ms -le 0) {
+    $script:anim = $null; $script:form.Bounds = $to; Set-WinRegion $to.Width $to.Height $r1
+    if ($done -eq 'exit') { Finish-IslandExit }
+    return
+  }
+  $script:anim = @{ from = $script:form.Bounds; to = $to; r0 = $r0; r1 = $r1; t0 = [DateTime]::Now; ms = $ms; done = $done }
+}
+function Step-WinAnim {
+  $a = $script:anim; if (-not $a) { return }
+  $t = [Math]::Min(1.0, ([DateTime]::Now - $a.t0).TotalMilliseconds / $a.ms)
+  $c1 = 0.9; $c3 = $c1 + 1; $u = $t - 1
+  $e = 1 + $c3 * $u * $u * $u + $c1 * $u * $u       # lekko sprezysta krzywa, jak w iOS
+  $f = $a.from; $g = $a.to
+  $l = $f.Left + ($g.Left - $f.Left) * $e; $tp = $f.Top + ($g.Top - $f.Top) * $e
+  $rt = $f.Right + ($g.Right - $f.Right) * $e; $bt = $f.Bottom + ($g.Bottom - $f.Bottom) * $e
+  $w = [Math]::Max(40, [int][Math]::Round($rt - $l)); $h = [Math]::Max(20, [int][Math]::Round($bt - $tp))
+  $r = [int][Math]::Round($a.r0 + ($a.r1 - $a.r0) * [Math]::Min(1.0, $e))
+  if ($t -ge 1) { $script:anim = $null; $script:form.Bounds = $g; Set-WinRegion $g.Width $g.Height $a.r1; if ($a.done -eq 'exit') { Finish-IslandExit }; return }
+  $script:form.Bounds = New-Object System.Drawing.Rectangle([int][Math]::Round($l), [int][Math]::Round($tp), $w, $h)
+  Set-WinRegion $w $h $r
+}
+function Set-Island($m) {
+  $f = $script:form; $sc = Get-WinScale
+  $ms = [Math]::Max(0, [Math]::Min(1500, [int]$m.ms))
+  $w = [Math]::Max(80, [int]$m.w); $h = [Math]::Max(24, [int]$m.h); $r = [Math]::Max(0, [int]$m.r)
+  if ([bool]$m.on) {
+    if (-not $script:isl) {
+      if ($f.WindowState -ne 'Normal') { $f.WindowState = 'Normal' }
+      $script:isl = @{ normal = $f.Bounds; pinned = $f.TopMost; r = [int](8 * $sc) }
+      $script:minSize = $f.MinimumSize
+      $f.MinimumSize = New-Object System.Drawing.Size(1, 1)
+      $f.TopMost = $true
+      Set-DwmBorder $false
+    }
+    $wa = [System.Windows.Forms.Screen]::FromRectangle($script:isl.normal).WorkingArea
+    $mg = [int](10 * $sc)
+    $to = New-Object System.Drawing.Rectangle(($wa.Right - $w - $mg), ($wa.Top + $mg), $w, $h)
+    $r0 = $script:isl.r; $script:isl.r = $r
+    Start-WinAnim $to $r0 $r $ms ''
+  } else {
+    if (-not $script:isl) { return }
+    Start-WinAnim $script:isl.normal $script:isl.r ([int](8 * $sc)) $ms 'exit'
+  }
+}
+function Finish-IslandExit {
+  if (-not $script:isl) { return }
+  $f = $script:form
+  Set-WinRegion 0 0 0
+  if ($script:minSize) { $f.MinimumSize = $script:minSize }
+  $f.TopMost = [bool]$script:isl.pinned
+  $script:isl = $null
+  Set-DwmBorder $true
+  Save-Window
 }
 
 function Start-WebView2Window {
@@ -346,11 +640,11 @@ function Start-WebView2Window {
       $m = $e.TryGetWebMessageAsString() | ConvertFrom-Json
       $f = $script:form
       switch ([string]$m.cmd) {
-        'hello' { $script:wv.CoreWebView2.PostWebMessageAsJson((@{ host = 'wv2'; pinned = $f.TopMost; nativeDrag = [bool]$script:nativeDrag } | ConvertTo-Json -Compress)) }
+        'hello' { $pn = $f.TopMost; if ($script:isl) { $pn = [bool]$script:isl.pinned }; $script:wv.CoreWebView2.PostWebMessageAsJson((@{ host = 'wv2'; pinned = $pn; nativeDrag = [bool]$script:nativeDrag } | ConvertTo-Json -Compress)) }
         'begin' { $script:startB = $f.Bounds }
-        'move'  { if (-not $script:startB) { return }; $f.Location = New-Object System.Drawing.Point(($script:startB.X + [int]$m.dx), ($script:startB.Y + [int]$m.dy)) }
+        'move'  { if (-not $script:startB -or $script:isl) { return }; $f.Location = New-Object System.Drawing.Point(($script:startB.X + [int]$m.dx), ($script:startB.Y + [int]$m.dy)) }
         'resize' {
-          if (-not $script:startB) { return }
+          if (-not $script:startB -or $script:isl) { return }
           $b = $script:startB; $x = $b.X; $y = $b.Y; $ww = $b.Width; $hh = $b.Height
           $dx = [int]$m.dx; $dy = [int]$m.dy; $edge = [string]$m.edge
           $minW = $f.MinimumSize.Width; $minH = $f.MinimumSize.Height
@@ -363,6 +657,7 @@ function Start-WebView2Window {
         'end'   { Save-Window }
         'pin'   { Set-Pin ([bool]$m.on); $script:wv.CoreWebView2.PostWebMessageAsJson((@{ pinned = $f.TopMost } | ConvertTo-Json -Compress)) }
         'min'   { $f.WindowState = 'Minimized' }
+        'island' { Set-Island $m }
         'close' { $f.Close() }
       }
     } catch { Log ("message: " + $_.Exception.Message) }
@@ -383,8 +678,10 @@ function Start-WebView2Window {
   $timer = New-Object System.Windows.Forms.Timer
   $timer.Interval = 15
   $timer.add_Tick({
+    try { Step-WinAnim } catch { Log ("anim: " + $_.Exception.Message); $script:anim = $null }
     try { Pump-Server } catch { Log ("pump: " + $_.Exception.Message) }
     if ($script:dirty -and ((Get-Date) - $script:dirty).TotalSeconds -gt 1) { $script:dirty = $null; Save-Window }
+    if ($script:quitAt -and (Get-Date) -gt $script:quitAt) { $script:quitAt = $null; $script:form.Close() }
   })
   $timer.Start()
   $script:wvFailed = $false
@@ -408,6 +705,7 @@ function Start-EdgeWindow {
   $started = Get-Date; $lastSeen = $null; $lastCheck = [datetime]::MinValue
   while ($true) {
     Pump-Server
+    if ($script:quitAt -and (Get-Date) -gt $script:quitAt) { break }
     Start-Sleep -Milliseconds 40
     $now = Get-Date
     if (($now - $lastCheck).TotalSeconds -ge 1) {
