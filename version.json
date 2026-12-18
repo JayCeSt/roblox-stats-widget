@@ -1,6 +1,6 @@
 {
-  "version": "1.7.0",
+  "version": "1.7.1",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "f9831388d12b881462729f0b9fad5c7cd93541d01c5fa553b72b1ebb0feb12e6",
-  "notes": "Powiadomienia na wyspie (np. z Discorda), rozmowy na Discordzie z osobami i czasem rozmowy, klucz API zaszyfrowany na dysku, naprawione sprawdzanie aktualizacji."
+  "sha256": "597da3f699575dcf3f1aa8d539030fcfe701c94926eec3c3b69c1cba51cfa09c",
+  "notes": "Wersja angielska (według języka Windows, do zmiany w ustawieniach). Na wyspie muzyka zostaje w trakcie rozmowy, a rozmowa wysuwa się w prawo; powiadomienia zjeżdżają w dół. Przycisk testu powiadomień w ustawieniach."
 }

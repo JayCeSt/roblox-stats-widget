@@ -4,6 +4,8 @@ A small desktop widget for Windows 11 that shows live stats for any Roblox exper
 
 It also shows what went up or down in the last 24 hours (green +X, red −X), a chart of players by hour, what music is playing on your PC with play/pause and skip buttons, your notifications (for example Discord messages), and the Discord voice call you are in with who is talking and how long it has lasted.
 
+The interface is in English and Polish. It follows your Windows display language (English on any non-Polish system), and you can switch it in Settings.
+
 It uses a frosted "liquid glass" look, has no Windows title bar, can be pinned on top of other windows, and its layout adapts as you resize it.
 
 > Not affiliated with, endorsed by or sponsored by Roblox Corporation. "Roblox" is a trademark of Roblox Corporation.
@@ -21,11 +23,11 @@ Nothing is installed. To remove it, turn off "start with Windows" in the setting
 - **Move:** drag the top bar with the game name.
 - **Resize:** drag any edge or the bottom-right corner. Narrow windows get 2 columns of tiles, wide ones 4.
 - **Edit the layout:** press and hold any panel for half a second. Drag panels to reorder them, hide one with **−**, switch its size between small, medium and large, and use **+ Widgets** to turn widgets on or off. The layout is saved.
-- **Island:** click the music tile or the pill button in the top bar. The widget melts into a small pill at the top centre of the screen (like the iPhone's Dynamic Island) showing the current song and the time left, or the live player count when nothing plays. Hover to expand it with cover art, progress and media buttons; click it to get the full widget back.
+- **Island:** click the music tile or the pill button in the top bar. The widget melts into a small pill at the top centre of the screen (like the iPhone's Dynamic Island) showing the current song and the time left, or the live player count when nothing plays. Hover to expand it with cover art, progress and media buttons; click it to get the full widget back. During a Discord call the music stays where it is and a call section extends to the right; new notifications drop down below the pill.
 - **Pin:** the pin button keeps the widget above other windows.
 - **Refresh:** click the bottom bar or press F5. It also refreshes on its own every 30 s to 5 min.
 - **Tray icon:** the widget has no taskbar button. Its icon sits next to the clock; click it to hide or show the widget, right-click for the menu.
-- **Settings:** switch games, refresh interval, API key, funnel, notifications, Discord, start with Windows, desktop and Start menu shortcuts.
+- **Settings:** switch games, refresh interval, language, API key, funnel, notifications, Discord, start with Windows, desktop and Start menu shortcuts.
 
 Position, size, pin state, layout and island mode are remembered between runs.
 
@@ -45,13 +47,13 @@ Create an Open Cloud API key in the Creator Hub with the `universe.analytics:rea
 
 ## Notifications on the widget (optional, off by default)
 
-In Settings, choose **Only Discord** or **All** under notifications. When a notification arrives, the island widens for a few seconds and shows the app, the sender and the message; in the full widget a banner slides in at the top. Click it to dismiss. **Hide message text** shows only who wrote.
+In Settings, choose **Only Discord** or **All** under notifications. When a notification arrives, it drops down below the island for a few seconds and shows the app, the sender and the message (an incoming call gets a green ringing icon); in the full widget a banner slides in at the top. Click it to dismiss. **Hide message text** shows only who wrote. **Show a test notification** plays a sample message, an incoming call and a call on the island, so you can see it without waiting for a real one.
 
 The widget reads your own Windows notification history (`%LOCALAPPDATA%\Microsoft\Windows\Notifications\wpndatabase.db`) read-only, through Windows' built-in SQLite (`winsqlite3.dll`). It only sees notifications that Windows itself shows, so the app's notifications must be turned on in Windows. Nothing is sent anywhere.
 
 ## Discord voice calls (optional)
 
-The widget can show the voice channel or call you are in, the server, who is in it (with a green ring on whoever is talking) and how long the call has lasted. On the island the call replaces the song while it lasts.
+The widget can show the voice channel or call you are in, the server, who is in it (with a green ring on whoever is talking) and how long the call has lasted. On the island the call sits to the right of the song while it lasts.
 
 It talks to the Discord app on your PC through Discord's official local RPC, using a Discord application that you create yourself:
 
@@ -94,8 +96,6 @@ It cannot answer or decline calls: Discord's RPC has no way to do that. Discord 
 
 The zip also contains a `wv2` folder with `Microsoft.Web.WebView2.Core.dll`, `Microsoft.Web.WebView2.WinForms.dll` and `WebView2Loader.dll` (x64, arm64, x86) from Microsoft's official [Microsoft.Web.WebView2](https://www.nuget.org/packages/Microsoft.Web.WebView2) NuGet package, version 1.0.4370.26, under its own license (`wv2/LICENSE-WebView2.txt`). To run from source with the borderless window, put those files in `RobloxLive/wv2/` in the same layout. Without them the widget opens in an Edge app window.
 
-The UI is in Polish.
-
 ## Po polsku
 
 Widget na pulpit Windows 11 ze statystykami dowolnej gry Roblox na żywo: ilu graczy gra teraz, wizyty, ulubione, polubienia, zmiany z 24 godzin, wykres graczy po godzinach, muzyka z przyciskami, a z kluczem Open Cloud także dzienni gracze, Robux, retencja D1 i lejki.
@@ -104,7 +104,7 @@ Widget na pulpit Windows 11 ze statystykami dowolnej gry Roblox na żywo: ilu gr
 2. Kliknij dwa razy `Roblox Live.cmd`. Jeśli pojawi się „Windows ochronił ten komputer”, wybierz „Więcej informacji”, potem „Uruchom mimo to”.
 3. Przy pierwszym uruchomieniu wklej link do swojej gry.
 
-Okno przesuwasz za górny pasek, rozmiar zmieniasz za krawędzie, pinezka trzyma widget na wierzchu. Przytrzymaj panel, żeby zmienić układ. Kliknij kafelek z muzyką, żeby zamienić widget w wyspę u góry ekranu. Wyspa pokazuje też powiadomienia (np. z Discorda) i rozmowę na Discordzie z czasem trwania. Nowe wersje widget pobiera sam po kliknięciu UPDATE. Klucz API jest opcjonalny, zapisany na Twoim komputerze w postaci zaszyfrowanej przez Windows i wysyłany tylko do Roblox; najlepiej utwórz klucz tylko do odczytu analityki jednej gry. Projekt nie jest powiązany z Roblox Corporation.
+Okno przesuwasz za górny pasek, rozmiar zmieniasz za krawędzie, pinezka trzyma widget na wierzchu. Przytrzymaj panel, żeby zmienić układ. Kliknij kafelek z muzyką, żeby zamienić widget w wyspę u góry ekranu. Powiadomienia (np. z Discorda) zjeżdżają pod wyspą, a rozmowa na Discordzie z czasem trwania wysuwa się w prawo obok muzyki. Język ustawia się według Windowsa (polski albo angielski), a zmienisz go w ustawieniach. Nowe wersje widget pobiera sam po kliknięciu UPDATE. Klucz API jest opcjonalny, zapisany na Twoim komputerze w postaci zaszyfrowanej przez Windows i wysyłany tylko do Roblox; najlepiej utwórz klucz tylko do odczytu analityki jednej gry. Projekt nie jest powiązany z Roblox Corporation.
 
 ## License
 
