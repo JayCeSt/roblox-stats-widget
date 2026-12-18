@@ -1,6 +1,6 @@
 {
-  "version": "1.7.1",
+  "version": "1.7.2",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "597da3f699575dcf3f1aa8d539030fcfe701c94926eec3c3b69c1cba51cfa09c",
-  "notes": "Wersja angielska (według języka Windows, do zmiany w ustawieniach). Na wyspie muzyka zostaje w trakcie rozmowy, a rozmowa wysuwa się w prawo; powiadomienia zjeżdżają w dół. Przycisk testu powiadomień w ustawieniach."
+  "sha256": "04b5abc93555d2ad307ccb8d2559ba9e3acb62d59301bcb18e6dfea6314797fe",
+  "notes": "Zmiana języka działa od razu po kliknięciu i zostaje po ponownym uruchomieniu."
 }
