@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roblox Live · ładowanie</title>
+<meta name="theme-color" content="#0b0c12">
+<meta name="x-desc" content="Widget na pulpit w stylu szkła (liquid glass), który pokazuje statystyki gry Roblox na żywo: ilu graczy gra teraz, wizyty, ulubione i polubienia, a z kluczem Open Cloud także dzienną liczbę graczy, Robux, retencję D1 i kroki lejka. Półprzezroczyste, zaokrąglone panele z miękkimi odblaskami i kolorową poświatą. Instaluje się z Claude jako aplikacja na Windows z ikoną w zasobniku i trybem zawsze na wierzchu.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#f5f6fa;--mute:rgba(235,238,245,.62);--faint:rgba(235,238,245,.42);--acc:#ff7a59;--acc2:#a78bfa;--acc3:#5eead4;--bad:#ffb4a8;--r:26px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#07080d;color:var(--ink);font:14px/1.45 Inter,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-feature-settings:"tnum","cv11";overflow:hidden;user-select:none;-webkit-font-smoothing:antialiased}
+body.clear{background:transparent}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid rgba(255,255,255,.7);outline-offset:2px}
+
+/* the glass slab */
+.shell{position:relative;height:100%;overflow:hidden;isolation:isolate;display:flex;flex-direction:column}
+body.clear .shell{margin:8px;height:calc(100% - 16px);border-radius:32px;background:rgba(14,16,24,.58);box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(255,255,255,.08)}
+.orbs{position:absolute;inset:-20%;z-index:-1;pointer-events:none}
+.orbs i{position:absolute;border-radius:50%;filter:blur(46px);opacity:.75;animation:drift 22s ease-in-out infinite alternate}
+.orbs i:nth-child(1){width:62%;height:42%;left:-8%;top:2%;background:radial-gradient(circle,#ff7a59,transparent 70%)}
+.orbs i:nth-child(2){width:66%;height:48%;right:-14%;top:22%;background:radial-gradient(circle,#7c5cff,transparent 70%);animation-duration:28s}
+.orbs i:nth-child(3){width:58%;height:40%;left:6%;bottom:-2%;background:radial-gradient(circle,#18b8a8,transparent 70%);animation-duration:34s;opacity:.55}
+body.clear .orbs i{opacity:.42}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}50%{transform:translate(6%,4%) scale(1.08)}100%{transform:translate(-5%,-3%) scale(.96)}}
+@media(prefers-reduced-motion:reduce){.orbs i,.dot{animation:none!important}}
+
+.glass{position:relative;background:linear-gradient(160deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 55%,rgba(255,255,255,.07));-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border-radius:var(--r);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(255,255,255,.04),0 10px 30px rgba(0,0,0,.28)}
+.glass::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(150deg,rgba(255,255,255,.55),rgba(255,255,255,.08) 35%,rgba(255,255,255,0) 60%,rgba(255,255,255,.22));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.glass::after{content:"";position:absolute;left:12%;right:12%;top:0;height:40%;border-radius:inherit;background:radial-gradient(ellipse at 50% 0,rgba(255,255,255,.14),transparent 70%);pointer-events:none}
+
+.app{flex:1;overflow:auto;padding:12px 14px 12px;display:flex;flex-direction:column;gap:10px;scrollbar-width:none}
+.app::-webkit-scrollbar{display:none}
+header{display:flex;align-items:center;gap:11px;padding:6px 4px 2px}
+.thumb{width:44px;height:44px;border-radius:13px;flex:none;object-fit:cover;background:linear-gradient(140deg,#ff7a59,#7c5cff);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25),0 6px 16px rgba(0,0,0,.35)}
+.ttl{flex:1;overflow:hidden}
+.ttl b{display:block;font-size:16px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ttl span{color:var(--mute);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.ib{-webkit-app-region:no-drag;app-region:no-drag;width:36px;height:36px;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--ink);background:rgba(255,255,255,.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 0 0 1px rgba(255,255,255,.08);transition:transform .15s,background .15s}
+.ib:hover{background:rgba(255,255,255,.18)}.ib:active{transform:scale(.92)}
+.ib svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib.spin svg{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+
+.hero{padding:16px 18px 12px}
+.live{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px;font-weight:500}
+.dot{width:8px;height:8px;border-radius:50%;background:#ff5f57;animation:p 2s infinite}
+@keyframes p{0%{box-shadow:0 0 0 0 rgba(255,95,87,.7)}70%{box-shadow:0 0 0 8px rgba(255,95,87,0)}100%{box-shadow:0 0 0 0 rgba(255,95,87,0)}}
+.big{font-size:64px;font-weight:600;line-height:1;letter-spacing:-.045em;margin:8px 0 4px;background:linear-gradient(180deg,#fff 30%,rgba(255,255,255,.72));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--mute);font-size:13px}
+#spark{width:100%;height:62px;display:block;margin-top:10px;overflow:visible}
+
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{padding:12px 14px;border-radius:22px}
+.tile small{color:var(--mute);font-size:13px;font-weight:500;display:block;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile b{font-size:22px;font-weight:600;letter-spacing:-.02em}
+.tile i{font-style:normal;color:var(--faint);font-size:13px;margin-left:5px}
+h2{font-size:13px;font-weight:600;color:var(--mute);margin:8px 6px 0;letter-spacing:.01em}
+.minibars{display:flex;align-items:flex-end;gap:3px;height:22px;margin-top:6px}
+.minibars span{flex:1;border-radius:3px;background:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.35));min-height:2px}
+.fun{padding:12px 14px;display:flex;flex-direction:column;gap:9px;border-radius:22px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 8px;font-size:13px}
+.step span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.step .bar{grid-column:1/-1;height:8px;background:rgba(255,255,255,.08);border-radius:5px;overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.3)}
+.step .bar span{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.step em{font-style:normal;color:var(--mute)}
+.note{color:var(--mute);font-size:13px;padding:0 6px}
+.fun .note{padding:0}
+.err{color:var(--bad);font-size:13px;padding:0 6px}
+footer{display:flex;justify-content:space-between;color:var(--faint);font-size:12.5px;padding:4px 8px 2px}
+.pill{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;background:rgba(255,255,255,.12);color:var(--mute);font-size:12px;font-weight:500;vertical-align:2px}
+
+.gate{padding:18px;display:flex;flex-direction:column;gap:12px}
+.gate b{font-size:17px;font-weight:600;letter-spacing:-.01em}
+.gate p{margin:0;color:var(--mute)}
+.btn{border:0;cursor:pointer;min-height:46px;padding:11px 18px;border-radius:99px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.1);transition:transform .15s,filter .15s}
+.btn:active{transform:scale(.97)}
+.btn.pri{color:#fff;background:linear-gradient(135deg,#ff7a59,#c45cff);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 22px rgba(196,92,255,.35)}
+.btn.pri:hover{filter:brightness(1.08)}
+
+/* settings sheet */
+.sheet{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:rgba(10,11,18,.38);-webkit-backdrop-filter:blur(30px) saturate(160%);backdrop-filter:blur(30px) saturate(160%);opacity:0;pointer-events:none;transform:translateY(14px);transition:opacity .22s,transform .28s cubic-bezier(.2,.9,.3,1.1)}
+.sheet.on{opacity:1;pointer-events:auto;transform:none}
+.sheet .in{flex:1;overflow:auto;padding:14px 16px 18px;scrollbar-width:none}
+.sheet header{padding:2px 0 6px}
+.sheet .ttl b{font-size:20px}
+.grp{padding:14px;border-radius:22px;margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.grp label,.lbl{color:var(--mute);font-size:13px;font-weight:500}
+input[type=text],input[type=password],select{width:100%;border:0;border-radius:14px;padding:11px 14px;font-size:16px;min-height:46px;background:rgba(0,0,0,.28);box-shadow:inset 0 1px 3px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.08);user-select:text}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,rgba(255,255,255,.7) 50%),linear-gradient(135deg,rgba(255,255,255,.7) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 15px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:36px}
+select option{background:#1a1c26}
+.hint{color:var(--faint);font-size:12.5px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:3px;border-radius:14px;background:rgba(0,0,0,.28);box-shadow:inset 0 1px 3px rgba(0,0,0,.35)}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:grid;place-items:center;min-height:40px;border-radius:11px;cursor:pointer;color:var(--mute);font-size:13px;font-weight:600;transition:background .2s,color .2s}
+.seg input:checked+label{color:var(--ink);background:rgba(255,255,255,.16);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 2px 8px rgba(0,0,0,.25)}
+.seg input:focus-visible+label{outline:2px solid rgba(255,255,255,.7)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{border:0;cursor:pointer;padding:7px 13px;min-height:36px;border-radius:99px;font-size:13px;font-weight:500;color:var(--ink);background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.chips button.on{background:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.2)}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;font-size:14px;color:var(--ink)}
+.sw input{position:absolute;opacity:0}
+.sw .tr{flex:none;width:52px;height:32px;border-radius:99px;background:rgba(255,255,255,.16);position:relative;transition:background .25s;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
+.sw .tr::after{content:"";position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.35);transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.sw input:checked+.tr{background:linear-gradient(135deg,#ff7a59,#c45cff)}
+.sw input:checked+.tr::after{transform:translateX(20px)}
+.sw input:focus-visible+.tr{outline:2px solid rgba(255,255,255,.7);outline-offset:2px}
+.row{display:flex;gap:10px;margin-top:16px}
+.row .btn{flex:1}
+.hidden{display:none!important}
+/* window + responsive */
+#main{display:flex;flex-direction:column;gap:10px}
+#ana{display:flex;flex-direction:column;gap:10px}
+#ana.hidden{display:none}
+header{gap:8px}
+.wc{display:flex;gap:6px;margin-left:2px}
+.ib.sm{width:30px;height:30px;background:rgba(255,255,255,.06)}
+.ib.sm svg{width:15px;height:15px}
+.ib.x:hover{background:#e5484d}
+#btnPin[aria-pressed=true]{color:#fff;background:linear-gradient(135deg,#ff7a59,#c45cff);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+#btnPin[aria-pressed=true] svg{fill:rgba(255,255,255,.9)}
+body.wv #btnRefresh{display:none}
+body.nd header{-webkit-app-region:drag;app-region:drag}
+body.wv:not(.nd) header{cursor:grab}
+header .ib,header .wc{-webkit-app-region:no-drag;app-region:no-drag}
+footer{cursor:pointer;border-radius:10px}
+footer:hover{color:var(--mute)}
+.big{font-size:clamp(44px,17vw,72px)}
+#rz i{position:fixed;z-index:20;display:block}
+#rz [data-e=t]{top:0;left:10px;right:10px;height:5px;cursor:ns-resize}
+#rz [data-e=b]{bottom:0;left:10px;right:10px;height:5px;cursor:ns-resize}
+#rz [data-e=l]{left:0;top:10px;bottom:10px;width:5px;cursor:ew-resize}
+#rz [data-e=r]{right:0;top:10px;bottom:10px;width:5px;cursor:ew-resize}
+#rz [data-e=tl]{left:0;top:0;width:10px;height:10px;cursor:nwse-resize}
+#rz [data-e=tr]{right:0;top:0;width:10px;height:10px;cursor:nesw-resize}
+#rz [data-e=bl]{left:0;bottom:0;width:10px;height:10px;cursor:nesw-resize}
+#rz [data-e=br]{right:0;bottom:0;width:10px;height:10px;cursor:nwse-resize}
+#rz .grip{right:3px;bottom:3px;width:14px;height:14px;opacity:.35;background:linear-gradient(135deg,transparent 45%,#fff 45% 55%,transparent 55% 70%,#fff 70% 80%,transparent 80%)}
+#rz .grip:hover{opacity:.7}
+/* wide: hero next to the tiles */
+@media (min-width:600px){
+  #main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:10px}
+  #main>*{grid-column:1/-1}
+  #hero{grid-column:1;display:flex;flex-direction:column}
+  #tiles{grid-column:2;align-content:stretch}
+  #tiles .tile{display:flex;flex-direction:column;justify-content:center}
+  #spark{flex:1;min-height:62px}
+  #anaTiles{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .big{font-size:clamp(56px,9vw,104px)}
+  .tile b{font-size:clamp(22px,2.6vw,30px)}
+}
+@media (min-width:900px){ .app{padding:16px 20px} }
+/* small: only what matters */
+@media (max-width:340px){ .thumb{width:36px;height:36px;border-radius:11px} .ttl b{font-size:14.5px} .ttl span{font-size:12px} .ib{width:30px;height:30px} .tile b{font-size:19px} }
+@media (max-height:470px),(max-width:290px){ #spark,#anaH,#anaOff,#ana,#anaErr,footer{display:none!important} .hero{padding:12px 16px} }
+@media (max-height:330px){ #tiles{display:none} .ttl span{display:none} }
+@media (max-height:230px){ #hero .sub{display:none} .big{margin:2px 0 0} }
+</style>
+</head>
+<body>
+<div class="shell">
+<div class="orbs"><i></i><i></i><i></i></div>
+<div class="app">
+  <header>
+    <img class="thumb" id="thumb" alt="">
+    <div class="ttl"><b id="gname">Roblox Live</b><span id="gcreator">Statystyki gry na żywo</span></div>
+    <button class="ib" id="btnRefresh" title="Odśwież" aria-label="Odśwież"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+    <button class="ib" id="btnPin" title="Przypnij na wierzchu" aria-label="Przypnij na wierzchu" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/></svg></button>
+    <button class="ib" id="btnSettings" title="Ustawienia" aria-label="Ustawienia"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+    <span class="wc hidden" id="wc"><button class="ib sm" id="btnMin" title="Minimalizuj" aria-label="Minimalizuj"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><button class="ib sm x" id="btnX" title="Zamknij" aria-label="Zamknij widget"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></span>
+  </header>
+
+  <section class="gate glass hidden" id="gate">
+    <b id="gateTitle">Połącz widget z Roblox</b>
+    <p id="gateText"></p>
+    <button class="btn pri" id="gateBtn">Zezwól i połącz</button>
+  </section>
+
+  <main id="main">
+    <section class="hero glass" id="hero">
+      <div class="live"><span class="dot"></span><span>Grają teraz</span><span class="pill hidden" id="sample">przykładowe dane</span></div>
+      <div class="big" id="playing">–</div>
+      <div class="sub" id="peak">Szczyt w ostatnich 24 h: –</div>
+      <svg id="spark" aria-label="Liczba graczy w czasie"></svg>
+    </section>
+
+    <div class="grid" id="tiles">
+      <div class="tile glass"><small>Wizyty</small><b id="visits">–</b></div>
+      <div class="tile glass"><small>Ulubione</small><b id="favs">–</b></div>
+      <div class="tile glass"><small>Polubienia</small><b id="likes">–</b><i id="votes"></i></div>
+      <div class="tile glass"><small>Graczy na serwer</small><b id="maxp">–</b></div>
+    </div>
+
+    <h2 id="anaH">Analityka</h2>
+    <div id="anaOff" class="note">Dodaj klucz API w ustawieniach, żeby zobaczyć dzienną liczbę graczy, Robux, retencję i lejki.</div>
+    <div id="ana" class="hidden">
+      <div class="grid" id="anaTiles">
+        <div class="tile glass"><small id="dauL">Gracze dziennie</small><b id="dau">–</b><div class="minibars" id="dauBars"></div></div>
+        <div class="tile glass"><small id="revL">Robux</small><b id="rev">–</b><div class="minibars" id="revBars"></div></div>
+        <div class="tile glass"><small id="d1L">Retencja D1</small><b id="d1">–</b></div>
+        <div class="tile glass"><small id="sessL">Śr. sesja</small><b id="sess">–</b></div>
+      </div>
+      <h2 id="funTitle">Lejek</h2>
+      <div class="fun glass" id="fun"><div class="note">Wczytuję lejki…</div></div>
+    </div>
+    <div id="anaErr" class="err hidden"></div>
+  </main>
+
+  <footer id="foot" title="Kliknij, żeby odświeżyć"><span id="upd">Jeszcze nie odświeżono</span><span id="every"></span></footer>
+</div>
+
+<section class="sheet" id="sheet" aria-label="Ustawienia">
+ <div class="in">
+  <header><div class="ttl"><b>Ustawienia</b></div><button class="ib" id="btnClose" aria-label="Zamknij ustawienia"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+
+  <div class="grp glass">
+    <label for="inGame">Gra</label>
+    <input type="text" id="inGame" placeholder="Link do gry albo place id" autocomplete="off" spellcheck="false">
+    <div class="hint">Na przykład https://www.roblox.com/games/123456789/Nazwa-gry</div>
+    <div class="chips" id="recent"></div>
+  </div>
+
+  <div class="grp glass">
+    <span class="lbl">Odświeżanie</span>
+    <div class="seg" role="radiogroup" aria-label="Odświeżanie">
+      <input type="radio" name="every" id="e30" value="30"><label for="e30">30 s</label>
+      <input type="radio" name="every" id="e60" value="60"><label for="e60">1 min</label>
+      <input type="radio" name="every" id="e120" value="120"><label for="e120">2 min</label>
+      <input type="radio" name="every" id="e300" value="300"><label for="e300">5 min</label>
+    </div>
+    <label class="sw" style="margin-top:6px"><span>Uruchamiaj z Windows</span><input type="checkbox" id="inAuto"><span class="tr"></span></label>
+    <button class="btn" id="btnShortcut" style="margin-top:4px">Dodaj skrót na pulpit i do menu Start</button>
+  </div>
+
+  <div class="grp glass">
+    <label for="inKey">Klucz API Open Cloud</label>
+    <input type="password" id="inKey" placeholder="Opcjonalnie, do analityki i lejków" autocomplete="off" spellcheck="false">
+    <div class="hint">Potrzebne uprawnienie universe.analytics:read. Klucz zostaje tylko na tym komputerze.</div>
+    <label for="inFunnel" style="margin-top:6px">Lejek</label>
+    <select id="inFunnel"><option value="">Najpierw zapisz klucz</option></select>
+    <span class="lbl" style="margin-top:6px">Okres lejka</span>
+    <div class="seg" role="radiogroup" aria-label="Okres lejka">
+      <input type="radio" name="days" id="d7" value="7"><label for="d7">7 dni</label>
+      <input type="radio" name="days" id="d30" value="30"><label for="d30">30 dni</label>
+    </div>
+  </div>
+
+  <div id="setErr" class="err" style="margin-top:12px"></div>
+  <div class="row"><button class="btn" id="btnCancel">Anuluj</button><button class="btn pri" id="btnSave">Zapisz</button></div>
+ </div>
+</section>
+</div>
+<div id="rz" class="hidden"><i data-e="t"></i><i data-e="b"></i><i data-e="l"></i><i data-e="r"></i><i data-e="tl"></i><i data-e="tr"></i><i data-e="bl"></i><i data-e="br"></i><i data-e="br" class="grip"></i></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const nf = new Intl.NumberFormat('pl-PL');
+const cf = new Intl.NumberFormat('pl-PL', {notation: 'compact', maximumFractionDigits: 1});
+const TOKEN = new URLSearchParams(location.search).get('t') || '';
+const DEF = {placeId: '', every: 60, apiKey: '', funnel: '', days: 7, onTop: false, games: []};
+let cfg = {...DEF}, universe = null, game = null, timer = null, anaTimer = null, busy = false;
+
+function parsePlace(s) {
+  s = String(s || '').trim();
+  const m = s.match(/games\/(\d+)/) || s.match(/placeId=(\d+)/i) || s.match(/^(\d{4,})$/);
+  return m ? m[1] : null;
+}
+function segGet(n) { const r = document.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : ''; }
+function segSet(n, v) { const r = document.querySelector('input[name="' + n + '"][value="' + v + '"]') || document.querySelector('input[name="' + n + '"]'); if (r) r.checked = true; }
+function lsGet(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+
+// ---------- local server (RobloxLive.ps1) ----------
+async function api(path, body) {
+  const r = await fetch(path, {method: body === undefined ? 'GET' : 'POST', headers: {'X-Token': TOKEN, 'Content-Type': 'application/json'}, body: body === undefined ? undefined : JSON.stringify(body)});
+  let j = null; try { j = await r.json(); } catch {}
+  if (!r.ok) throw new Error((j && j.error) || ('Lokalny serwer odpowiedział ' + r.status));
+  return j;
+}
+async function getJSON(url, opt = {}) {
+  const r = await api('/proxy', {url, method: opt.method || 'GET', body: opt.body ? JSON.stringify(opt.body) : null, auth: !!opt.auth});
+  let j = null; try { j = JSON.parse(r.text); } catch {}
+  if (!r.status || r.status >= 400 || !j) { const e = new Error(r.error || ('HTTP ' + r.status)); e.status = r.status; throw e; }
+  return j;
+}
+async function cloud(path, body) {
+  let j = await getJSON('https://apis.roblox.com/analytics-query-api/v1/universes/' + universe + '/' + path, {method: 'POST', body, auth: true});
+  for (let n = 0; !j.done && j.path && n < 25; n++) {
+    await new Promise(r => setTimeout(r, 1500));
+    j = await getJSON('https://apis.roblox.com/analytics-query-api/' + j.path, {auth: true});
+  }
+  if (j.error) { const e = new Error(j.error.message || 'Błąd analityki'); e.code = j.error.code; throw e; }
+  if (!j.done) throw new Error('Roblox wciąż liczy dane, spróbuję przy następnym odświeżeniu.');
+  return j.response || {};
+}
+async function loadCfg() { try { cfg = {...DEF, ...(await api('/config'))}; } catch { cfg = {...DEF}; } }
+async function saveCfg() { await api('/config', cfg); }
+
+// ---------- public stats ----------
+async function refresh() {
+  if (!cfg.placeId) return;
+  if (busy) return; busy = true;
+  $('btnRefresh').classList.add('spin');
+  try {
+    if (!universe) {
+      const u = await getJSON('https://apis.roblox.com/universes/v1/places/' + cfg.placeId + '/universe');
+      universe = u.universeId;
+      if (!universe) throw new Error('Nie znalazłem gry o numerze ' + cfg.placeId);
+      loadThumb();
+    }
+    const [g, v] = await Promise.all([
+      getJSON('https://games.roblox.com/v1/games?universeIds=' + universe),
+      getJSON('https://games.roblox.com/v1/games/votes?universeIds=' + universe).catch(() => null)
+    ]);
+    game = g.data && g.data[0];
+    if (!game) throw new Error('Roblox nie zwrócił danych gry');
+    render(game, v && v.data && v.data[0]);
+    const h = lsGet('rbxw:h:' + universe, []), now = Date.now();
+    h.push([now, game.playing || 0]);
+    const keep = h.filter(p => now - p[0] < 24 * 3600e3).slice(-2000);
+    lsSet('rbxw:h:' + universe, keep);
+    drawSpark(keep);
+    $('upd').textContent = 'Odświeżono ' + new Date().toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+  } catch (e) {
+    $('upd').textContent = 'Błąd: ' + niceErr(e);
+  } finally {
+    busy = false; $('btnRefresh').classList.remove('spin');
+  }
+}
+function niceErr(e) {
+  if (e instanceof TypeError) return 'widget nie łączy się z programem Roblox Live. Uruchom go ponownie.';
+  if (e.status === 429) return 'Roblox prosi o wolniejsze odświeżanie';
+  if (e.status) return 'Roblox odpowiedział ' + e.status;
+  return (e.message || String(e)).slice(0, 140);
+}
+function render(g, vote) {
+  const name = String(g.name || '').replace(/^\s*\[[^\]]*\]\s*/, '') || g.name;
+  $('gname').textContent = name;
+  $('gcreator').textContent = (g.creator && g.creator.name ? g.creator.name : '') + (g.genre ? ' · ' + g.genre : '');
+  $('playing').textContent = nf.format(g.playing || 0);
+  $('visits').textContent = cf.format(g.visits || 0);
+  $('favs').textContent = cf.format(g.favoritedCount || 0);
+  $('maxp').textContent = g.maxPlayers ? nf.format(g.maxPlayers) : '–';
+  if (vote) {
+    const up = vote.upVotes || 0, dn = vote.downVotes || 0, t = up + dn;
+    $('likes').textContent = t ? Math.round(up / t * 100) + '%' : '–';
+    $('votes').textContent = nf.format(up) + ' / ' + nf.format(dn);
+  }
+  document.title = 'Roblox Live · ' + nf.format(g.playing || 0) + ' graczy';
+  const rec = cfg.games.find(x => x.placeId === cfg.placeId);
+  if (rec && rec.name !== name) { rec.name = name; saveCfg().catch(() => {}); }
+}
+function drawSpark(h) {
+  const svg = $('spark'), w = svg.clientWidth || 300, ht = Math.max(40, svg.clientHeight || 62);
+  const pts = h.filter(p => Date.now() - p[0] < 6 * 3600e3);
+  const peak = Math.max(0, ...h.map(p => p[1]));
+  $('peak').textContent = 'Szczyt w ostatnich 24 h: ' + nf.format(peak);
+  if (pts.length < 2) { svg.innerHTML = '<text x="0" y="36" fill="rgba(235,238,245,.5)" font-size="12.5" font-family="Inter, Segoe UI, sans-serif">Wykres pojawi się po kilku odświeżeniach</text>'; return; }
+  const t0 = pts[0][0], t1 = pts[pts.length - 1][0] || t0 + 1;
+  const max = Math.max(1, ...pts.map(p => p[1]));
+  const xy = pts.map(p => [((p[0] - t0) / Math.max(1, t1 - t0)) * w, ht - 6 - (p[1] / max) * (ht - 14)]);
+  const line = xy.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+  const last = xy[xy.length - 1];
+  svg.setAttribute('viewBox', '0 0 ' + w + ' ' + ht);
+  svg.innerHTML = '<defs><linearGradient id="sf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><linearGradient id="ss" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffb199"/><stop offset="1" stop-color="#d4c4ff"/></linearGradient></defs>'
+    + '<path d="' + line + 'L' + w + ' ' + ht + 'L0 ' + ht + 'Z" fill="url(#sf)"/><path d="' + line + '" fill="none" stroke="url(#ss)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>'
+    + '<circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="4" fill="#fff"/><circle cx="' + last[0].toFixed(1) + '" cy="' + last[1].toFixed(1) + '" r="8" fill="#fff" opacity=".18"/>';
+}
+const sparkRO = new ResizeObserver(() => { if (universe) drawSpark(lsGet('rbxw:h:' + universe, [])); });
+sparkRO.observe($('spark'));
+
+async function loadThumb(tries = 0) {
+  const u = universe, key = 'rbxw:t2:' + u, img = $('thumb');
+  const cached = lsGet(key, null);
+  if (cached && !tries) img.src = cached;
+  try {
+    const t = await getJSON('https://thumbnails.roblox.com/v1/games/icons?universeIds=' + u + '&size=150x150&format=Png&isCircular=false');
+    const d = t.data && t.data[0], url = d && d.imageUrl;
+    if (!url) { if (tries < 4 && u === universe) setTimeout(() => loadThumb(tries + 1), 4000); return; }
+    if (!/^https:\/\/[a-z0-9.-]+\.rbxcdn\.com\//.test(url) || u !== universe) return;
+    // obrazek bezposrednio z serwera Roblox; jak sie nie uda, przez lokalny serwer
+    img.onerror = async () => {
+      img.onerror = null;
+      try {
+        const r = await api('/proxy', {url, method: 'GET', body: null, auth: false, binary: true});
+        if (r.b64 && u === universe) { const data = 'data:' + (/^image\//.test(r.type) ? r.type : 'image/png') + ';base64,' + r.b64; img.src = data; lsSet(key, data); }
+      } catch {}
+    };
+    img.onload = () => { if (u === universe && !String(img.src).startsWith('data:')) lsSet(key, url); };
+    img.src = url;
+  } catch {}
+}
+
+// ---------- analytics ----------
+function isoDay(offset) { const d = new Date(); d.setUTCHours(0, 0, 0, 0); d.setUTCDate(d.getUTCDate() + offset); return d.toISOString().replace('.000', ''); }
+function series(resp) { const v = resp.values && resp.values[0]; return (v && v.dataPoints || []).filter(p => p.value != null).sort((a, b) => a.time < b.time ? -1 : 1); }
+function dayLabel(t) {
+  const d = new Date(t), today = new Date(); today.setUTCHours(0, 0, 0, 0);
+  const diff = Math.round((today - new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))) / 864e5);
+  return diff === 0 ? 'dziś' : diff === 1 ? 'wczoraj' : d.toLocaleDateString('pl-PL', {day: 'numeric', month: 'short'});
+}
+function bars(el, pts) {
+  const max = Math.max(1, ...pts.map(p => p.value));
+  el.innerHTML = pts.slice(-7).map(p => '<span style="height:' + Math.max(8, p.value / max * 100).toFixed(0) + '%"></span>').join('');
+}
+async function metric(name, days) { return series(await cloud('metrics', {metric: name, granularity: 'OneDay', startTime: isoDay(-days), endTime: isoDay(1)})); }
+function collectValues(o, out = []) {
+  if (Array.isArray(o)) { for (const x of o) { if (x && typeof x === 'object' && typeof x.value === 'string' && !('dataPoints' in x)) out.push(x.value); else collectValues(x, out); } }
+  else if (o && typeof o === 'object') for (const k in o) collectValues(o[k], out);
+  return out;
+}
+async function analytics() {
+  if (!cfg.apiKey || !universe) { $('ana').classList.add('hidden'); $('anaOff').classList.remove('hidden'); $('anaErr').classList.add('hidden'); return; }
+  $('anaOff').classList.add('hidden'); $('ana').classList.remove('hidden'); $('anaErr').classList.add('hidden');
+  const tile = async (name, id, label, fmt, barsId, days = 8) => {
+    try {
+      const pts = await metric(name, days);
+      const last = pts[pts.length - 1];
+      $(id).textContent = last ? fmt(last.value) : 'brak danych';
+      if (last) $(id + 'L').textContent = label + ' · ' + dayLabel(last.time) + (last.status === 'Projected' ? ' (szac.)' : '');
+      if (barsId) bars($(barsId), pts);
+    } catch (e) { $(id).textContent = '–'; throw e; }
+  };
+  const pct = v => (v <= 1 ? v * 100 : v).toFixed(1) + '%';
+  const res = await Promise.allSettled([
+    tile('DailyActiveUsers', 'dau', 'Gracze dziennie', v => nf.format(Math.round(v)), 'dauBars'),
+    tile('DailyRevenue', 'rev', 'Robux', v => nf.format(Math.round(v)), 'revBars'),
+    tile('ForwardD1Retention', 'd1', 'Retencja D1', pct, null, 14),
+    tile('AverageSessionLengthMinutes', 'sess', 'Śr. sesja', v => v.toFixed(1) + ' min', null)
+  ]);
+  const bad = res.find(r => r.status === 'rejected');
+  if (bad) showAnaErr(bad.reason);
+  funnel().catch(showAnaErr);
+}
+function showAnaErr(e) {
+  const el = $('anaErr'); el.classList.remove('hidden');
+  if (e.status === 401 || e.status === 403) el.textContent = 'Roblox odrzucił klucz API. Sprawdź, czy ma uprawnienie universe.analytics:read i czy ta gra jest dodana do klucza.';
+  else if (e.status === 429) el.textContent = 'Za dużo danych naraz. Wybierz krótszy okres lejka.';
+  else el.textContent = 'Analityka: ' + niceErr(e);
+}
+async function funnel() {
+  const box = $('fun');
+  const names = [...new Set(collectValues(await cloud('dimension-values', {metric: 'FunnelUserTotalCount', dimensions: ['FunnelName'], startTime: isoDay(-30), endTime: isoDay(1)})))];
+  fillFunnelSelect(names);
+  if (!names.length) { box.innerHTML = '<div class="note">Gra nie wysyła jeszcze zdarzeń lejka. Dodaj w kodzie AnalyticsService:LogOnboardingFunnelStepEvent albo LogFunnelStepEvent.</div>'; $('funTitle').textContent = 'Lejek'; return; }
+  const name = names.includes(cfg.funnel) ? cfg.funnel : names[0];
+  $('funTitle').textContent = 'Lejek: ' + name + ' · ' + cfg.days + ' dni';
+  const r = await cloud('metrics', {metric: 'FunnelUserTotalCount', granularity: 'None', startTime: isoDay(-cfg.days), endTime: isoDay(1), breakdown: ['FunnelStep'], filter: [{dimension: 'FunnelName', values: [name], operation: 'In'}]});
+  const steps = (r.values || []).map(s => {
+    const b = (s.breakdowns || [])[0] || {}, p = (s.dataPoints || [])[0] || {};
+    return {n: Number(b.value), label: b.displayValue || ('Krok ' + b.value), v: p.value || 0};
+  }).filter(s => !isNaN(s.n)).sort((a, b) => a.n - b.n);
+  if (!steps.length) { box.innerHTML = '<div class="note">Brak danych lejka w tym okresie.</div>'; return; }
+  const first = steps[0].v || 1;
+  box.innerHTML = '';
+  steps.forEach((s, i) => {
+    const row = document.createElement('div'); row.className = 'step';
+    const a = document.createElement('span'); a.textContent = s.n + '. ' + s.label;
+    const b = document.createElement('em'), prev = i ? steps[i - 1].v : 0;
+    b.textContent = nf.format(Math.round(s.v)) + ' · ' + Math.round(s.v / first * 100) + '%' + (i && prev ? ' (−' + Math.max(0, Math.round((1 - s.v / prev) * 100)) + '%)' : '');
+    const bar = document.createElement('div'); bar.className = 'bar';
+    const fill = document.createElement('span'); fill.style.width = Math.min(100, s.v / first * 100).toFixed(1) + '%';
+    bar.append(fill); row.append(a, b, bar); box.append(row);
+  });
+}
+function fillFunnelSelect(names) {
+  const sel = $('inFunnel'); sel.innerHTML = '';
+  if (!names.length) { sel.add(new Option('Brak lejków w grze', '')); return; }
+  for (const n of names) sel.add(new Option(n, n, false, n === cfg.funnel));
+}
+
+// ---------- window ----------
+const WV = window.chrome && window.chrome.webview;
+let pinned = false;
+function post(o) { if (WV) WV.postMessage(JSON.stringify(o)); }
+function showPin(on) { pinned = !!on; const b = $('btnPin'); b.setAttribute('aria-pressed', String(pinned)); b.title = pinned ? 'Odepnij (nie zawsze na wierzchu)' : 'Przypnij na wierzchu'; }
+function applyWindow() { if (WV) return; return api('/window', {top: !!cfg.onTop}).catch(() => {}); }
+async function togglePin() {
+  showPin(!pinned);
+  if (WV) { post({cmd: 'pin', on: pinned}); return; }
+  cfg.onTop = pinned; applyWindow(); saveCfg().catch(() => {});
+}
+function setupHost() {
+  if (!WV) { showPin(cfg.onTop); return; }
+  document.body.classList.add('wv');
+  $('wc').classList.remove('hidden'); $('rz').classList.remove('hidden');
+  WV.addEventListener('message', e => {
+    const m = e.data || {};
+    if ('pinned' in m) showPin(m.pinned);
+    if (m.nativeDrag) document.body.classList.add('nd');
+  });
+  post({cmd: 'hello'});
+  $('btnMin').onclick = () => post({cmd: 'min'});
+  $('btnX').onclick = () => post({cmd: 'close'});
+  // przesuwanie i zmiana rozmiaru: liczymy przesuniecie kursora na ekranie
+  const dpr = () => window.devicePixelRatio || 1;
+  const track = (el, onMove, isOk) => {
+    el.addEventListener('pointerdown', ev => {
+      if (ev.button !== 0 || (isOk && !isOk(ev))) return;
+      ev.preventDefault();
+      el.setPointerCapture(ev.pointerId);
+      const sx = ev.screenX, sy = ev.screenY; let raf = 0, last = null;
+      post({cmd: 'begin'});
+      const mv = e2 => { last = e2; if (!raf) raf = requestAnimationFrame(() => { raf = 0; onMove(Math.round((last.screenX - sx) * dpr()), Math.round((last.screenY - sy) * dpr())); }); };
+      const up = () => { el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); if (last) onMove(Math.round((last.screenX - sx) * dpr()), Math.round((last.screenY - sy) * dpr())); post({cmd: 'end'}); };
+      el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+    });
+  };
+  document.querySelectorAll('header').forEach(h => track(h, (dx, dy) => post({cmd: 'move', dx, dy}), ev => !document.body.classList.contains('nd') && !ev.target.closest('button,input,select,.wc')));
+  document.querySelectorAll('#rz i').forEach(z => track(z, (dx, dy) => post({cmd: 'resize', edge: z.dataset.e, dx, dy})));
+}
+
+// ---------- settings ----------
+async function openSettings() {
+  $('inGame').value = cfg.placeId ? 'https://www.roblox.com/games/' + cfg.placeId : '';
+  segSet('every', cfg.every); segSet('days', cfg.days);
+  $('inKey').value = cfg.apiKey;
+  $('setErr').textContent = '';
+  try { $('inAuto').checked = !!(await api('/state')).autostart; } catch {}
+  const rc = $('recent'); rc.innerHTML = '';
+  for (const gm of cfg.games) {
+    const b = document.createElement('button');
+    b.textContent = gm.name || gm.placeId;
+    b.className = gm.placeId === cfg.placeId ? 'on' : '';
+    b.onclick = () => { $('inGame').value = 'https://www.roblox.com/games/' + gm.placeId; };
+    rc.append(b);
+  }
+  $('sheet').classList.add('on');
+}
+async function saveSettings() {
+  const pid = parsePlace($('inGame').value);
+  if (!pid) { $('setErr').textContent = 'Nie rozpoznaję linku. Wklej link w stylu roblox.com/games/123456… albo sam numer.'; return; }
+  const keyChanged = $('inKey').value.trim() !== cfg.apiKey;
+  cfg.every = Number(segGet('every')) || 60;
+  cfg.apiKey = $('inKey').value.trim().replace(/[\r\n]/g, '');
+  cfg.funnel = $('inFunnel').value || cfg.funnel;
+  cfg.days = Number(segGet('days')) || 7;
+  if (!cfg.games.some(g => g.placeId === pid)) cfg.games.unshift({placeId: pid, name: ''});
+  cfg.games = cfg.games.slice(0, 8);
+  const gameChanged = pid !== cfg.placeId;
+  cfg.placeId = pid;
+  try { await saveCfg(); await api('/autostart', {on: $('inAuto').checked}); }
+  catch (e) { $('setErr').textContent = 'Nie zapisałem ustawień: ' + niceErr(e); return; }
+  $('sheet').classList.remove('on');
+  hideGate();
+  if (gameChanged) resetGame();
+  schedule();
+  await refresh();
+  if (gameChanged || keyChanged) analytics();
+}
+function showFirstRun() {
+  $('main').classList.add('hidden'); $('gate').classList.remove('hidden');
+  $('gateTitle').textContent = 'Wybierz swoją grę';
+  $('gateText').textContent = 'Wklej link do gry z roblox.com (albo sam numer place id). Widget od razu pokaże, ilu graczy gra teraz.';
+  $('gateBtn').textContent = 'Wklej link do gry'; $('gateBtn').classList.remove('hidden');
+  $('gateBtn').onclick = openSettings;
+  $('upd').textContent = 'Nie wybrano gry';
+}
+function hideGate() { $('gate').classList.add('hidden'); $('main').classList.remove('hidden'); }
+function resetGame() {
+  universe = null; game = null;
+  for (const id of ['playing', 'visits', 'favs', 'likes', 'maxp', 'dau', 'rev', 'd1', 'sess']) $(id).textContent = '–';
+  $('votes').textContent = ''; $('thumb').removeAttribute('src'); $('gname').textContent = 'Wczytuję…'; $('gcreator').textContent = '';
+}
+function schedule() {
+  clearInterval(timer); clearInterval(anaTimer);
+  timer = setInterval(refresh, Math.max(30, cfg.every) * 1000);
+  anaTimer = setInterval(analytics, 10 * 60 * 1000);
+  $('every').textContent = 'co ' + (cfg.every < 60 ? cfg.every + ' s' : (cfg.every / 60) + ' min');
+}
+
+$('btnRefresh').onclick = () => { refresh(); analytics(); };
+$('btnSettings').onclick = openSettings;
+$('btnPin').onclick = togglePin;
+$('foot').onclick = () => { refresh(); analytics(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') $('sheet').classList.remove('on'); if (e.key === 'F5') { e.preventDefault(); refresh(); analytics(); } });
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
+$('btnClose').onclick = $('btnCancel').onclick = () => $('sheet').classList.remove('on');
+$('btnSave').onclick = saveSettings;
+$('btnShortcut').onclick = async () => {
+  try { await api('/shortcut', {}); $('btnShortcut').textContent = 'Skróty dodane'; }
+  catch (e) { $('setErr').textContent = 'Nie dodałem skrótów: ' + niceErr(e); }
+};
+setInterval(() => api('/ping').catch(() => {}), 20000);
+
+(async () => {
+  if (!TOKEN) {
+    $('main').classList.add('hidden'); $('gate').classList.remove('hidden');
+    $('gateTitle').textContent = 'Uruchom przez Roblox Live.cmd';
+    $('gateText').textContent = 'Ten plik działa razem z małym programem z paczki. Kliknij dwa razy Roblox Live.cmd w rozpakowanym folderze.';
+    $('gateBtn').classList.add('hidden');
+    return;
+  }
+  await loadCfg();
+  setupHost();
+  setTimeout(applyWindow, 1200);
+  if (!cfg.placeId) { showFirstRun(); return; }
+  schedule();
+  await refresh();
+  analytics();
+})();
+}
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,6 @@
+# Windows files: keep bytes exactly as written (CRLF, UTF-8 BOM)
+*.ps1 -text
+*.cmd -text
+*.txt -text
+*.ico binary
+*.dll binary

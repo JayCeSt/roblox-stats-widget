@@ -1,0 +1,31 @@
+﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.1)
+
+Uruchomienie:
+1. Zamknij poprzednią wersję widgetu, jeśli jest otwarta.
+2. Rozpakuj ten zip (najlepiej w to samo miejsce co poprzednio, zastępując pliki) i kliknij dwa razy "Roblox Live.cmd".
+   Jeśli Windows pokaże "Windows ochronił ten komputer", kliknij "Więcej informacji", a potem "Uruchom mimo to".
+3. Otworzy się okno bez ramki Windowsa, z zaokrąglonymi rogami.
+
+Obsługa:
+- Przesuwanie: złap za górny pasek z nazwą gry.
+- Zmiana rozmiaru: ciągnij za krawędź albo prawy dolny róg. Układ dopasowuje się sam:
+  wąsko = pionowo, szeroko = liczba graczy obok kafelków, nisko = tylko najważniejsze liczby.
+- Pinezka: widget zawsze na wierzchu. Kliknij jeszcze raz, żeby odpiąć.
+- Kreska = minimalizuj (wraca z paska zadań), X = zamknij.
+- Odświeżenie: kliknij dolny pasek z godziną albo F5.
+- Ustawienia (ikona suwaków): gra (wklej link), odświeżanie, klucz API, autostart z Windows, skrót na pulpit.
+- Pozycja, rozmiar i przypięcie zapamiętują się na następne uruchomienie.
+
+Jak to działa:
+- RobloxLive.ps1 uruchamia mały serwer tylko na tym komputerze (localhost), który pobiera dane z Roblox
+  (apis.roblox.com, games.roblox.com, thumbnails.roblox.com). Nic nie instaluje.
+- Okno to WebView2, czyli silnik Edge wbudowany w Windows 11. Folder wv2 zawiera oficjalne biblioteki
+  Microsoftu do niego (pakiet Microsoft.Web.WebView2, licencja w wv2\LICENSE-WebView2.txt).
+  Gdyby WebView2 nie ruszył, widget otworzy się jak wcześniej w oknie Edge.
+- Ustawienia: %APPDATA%\RobloxLive\config.json, pozycja okna: window.json, log błędów: log.txt
+
+Lejki i analityka:
+- Potrzebny klucz API Open Cloud z Creator Hub, z dodaną grą i uprawnieniem universe.analytics:read.
+  Wklej go w ustawieniach widgetu.
+
+Usunięcie: wyłącz autostart w ustawieniach, usuń ten folder, skróty i folder %APPDATA%\RobloxLive.
