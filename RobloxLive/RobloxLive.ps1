@@ -123,7 +123,7 @@ Log "start port=$port"
 
 $http = New-Object System.Net.Http.HttpClient
 $http.Timeout = [TimeSpan]::FromSeconds(25)
-$AppVersion = '1.7.3'
+$AppVersion = '1.7.4'
 $http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
 $allowedHosts = @('apis.roblox.com', 'games.roblox.com', 'thumbnails.roblox.com')
 $script:pending = New-Object System.Collections.ArrayList
@@ -1785,7 +1785,8 @@ function Set-Island($m) {
     # na srodku u gory ekranu, jak wyspa w iPhonie; lx = szerokosc czesci z muzyka, ktora zostaje na srodku,
     # a reszta (rozmowa z Discorda) wystaje w prawo
     $lx = [int]$m.lx; if ($lx -le 0 -or $lx -gt $w) { $lx = $w }
-    $x = [int]($wa.Left + ($wa.Width - $lx) / 2)
+    $lo = [Math]::Max(0, [int]$m.lo)   # czesc doklejona z lewej (liczba graczy)
+    $x = [int]($wa.Left + ($wa.Width - $lx) / 2) - $lo
     if ($x + $w -gt $wa.Right - $mg) { $x = $wa.Right - $mg - $w }
     if ($x -lt $wa.Left + $mg) { $x = $wa.Left + $mg }
     $to = New-Object System.Drawing.Rectangle($x, ($wa.Top + $mg), $w, $h)

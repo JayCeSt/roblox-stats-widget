@@ -1,6 +1,6 @@
 {
-  "version": "1.7.3",
+  "version": "1.7.4",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "6cdacbb1cf02c75add44c85c6e9ccdbf92914d1ae2b97f9b92a5b09cf1144a72",
-  "notes": "Zmiana gry: przycisk Wklej przy polu, menu Wklej pod prawym przyciskiem w polach tekstowych, pole gry zawsze klikalne, Enter zapisuje, podpowiedź przy linku z Udostępnij."
+  "sha256": "fe4a07f4e49ce89542a5c955dd76d7861ffebb04352b99cf861ecdfe9cff2c76",
+  "notes": "Na małej wyspie z muzyką z lewej strony widać teraz liczbę graczy w grze."
 }

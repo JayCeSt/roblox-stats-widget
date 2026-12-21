@@ -381,6 +381,13 @@ body.nd .sheet.on .in>header .ib{-webkit-app-region:no-drag;app-region:no-drag}
 #island.nt .ie{opacity:0!important;filter:blur(6px);pointer-events:none!important;transition-delay:0s}
 #island.nt .ic{opacity:1;filter:none;transform:none;pointer-events:auto}
 #island.call #isC{right:auto;width:252px}
+#isP{right:auto;width:78px;padding:0 6px 0 14px;gap:7px;justify-content:center}
+#isP b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+#isP .pdot{width:8px;height:8px;border-radius:50%;background:#34d399;flex:none;box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+#isP::after{content:"";position:absolute;right:0;top:9px;bottom:9px;width:1px;background:rgba(255,255,255,.1)}
+#island:not(.pl) #isP{display:none}
+#island.pl #isC{left:78px}
+#island.pl #isK{left:330px}
 #island.call #isE{right:auto;width:368px}
 #isK{left:252px;right:0;padding:0 14px 0 10px;background:linear-gradient(90deg,rgba(88,101,242,.2),rgba(88,101,242,.05) 70%)}
 #isK::before,#isKE::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:1px;background:rgba(255,255,255,.1)}
@@ -593,6 +600,7 @@ body.en.editing .panel.nocall .dmeta b::after{content:"Shows up during a call"}
 </div>
 <div id="toast" role="status" aria-live="polite"><span class="nico"></span><span class="ntx"><span class="ntop"></span><span class="nbody"></span></span></div>
 <div id="island" aria-label="Wyspa z muzyką">
+  <div class="ic" id="isP"><span class="pdot"></span><b id="isPn"></b></div>
   <div class="ic" id="isC">
     <img class="iart" id="isArt" alt=""><span class="idot"></span>
     <span class="itxt"><b id="isTitle"></b><span id="isArtist"></span></span>
@@ -1442,13 +1450,13 @@ function setupHost() {
 // ---------- wyspa: widget zamienia się w pigułkę w prawym górnym rogu ekranu ----------
 // rozmiary w pikselach CSS; okno zmienia program Roblox Live (polecenie 'island')
 // c: mała pigułka, x: rozwinięta, n: pasek powiadomienia pod spodem, k/kx: część z rozmową doklejana z prawej
-const ISL = {c: {w: 252, h: 42, r: 21}, x: {w: 368, h: 156, r: 36}, n: {w: 348, h: 64}, k: {w: 172}, kx: {w: 244}};
+const ISL = {c: {w: 252, h: 42, r: 21}, x: {w: 368, h: 156, r: 36}, n: {w: 348, h: 64}, k: {w: 172}, kx: {w: 244}, p: {w: 78}};
 let islandOn = false, islandBusy = false, islandX = false, islLeaveT = null;
 const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 // lx: szerokość części z muzyką; program trzyma ją na środku ekranu, a rozmowa wystaje w prawo
 function islandPost(on, z, ms) {
   const d = window.devicePixelRatio || 1;
-  post({cmd: 'island', on, w: Math.round(z.w * d), h: Math.round(z.h * d), r: Math.round(z.r * d), lx: Math.round((z.lx || z.w) * d), ms: ms == null ? 360 : ms});
+  post({cmd: 'island', on, w: Math.round(z.w * d), h: Math.round(z.h * d), r: Math.round(z.r * d), lx: Math.round((z.lx || z.w) * d), lo: Math.round((z.lo || 0) * d), ms: ms == null ? 360 : ms});
 }
 function playingNow() { return mState && mState.has && (mState.title || mState.artist) ? mState : null; }
 function renderIsland() {
@@ -1457,6 +1465,7 @@ function renderIsland() {
   isl.classList.toggle('call', call);
   if (call) renderCall();
   isl.classList.toggle('game', !m);
+  islandPlayers();
   if (m) {
     const art = $('mArt').getAttribute('src');
     for (const id of ['isArt', 'isArt2']) { if (art) $(id).src = art; else $(id).removeAttribute('src'); }
@@ -1523,20 +1532,33 @@ function exitIsland() {
   cfg.island = false; saveCfg().catch(() => {});
 }
 // powiadomienie ma pierwszeństwo przed rozwinięciem po najechaniu
+// liczba graczy doklejona z lewej, gdy na małej wyspie gra muzyka (bez muzyki wyspa i tak pokazuje graczy)
+function plOn() { return !!(islandOn && game && playingNow() && (!islandX || $('island').classList.contains('nt'))); }
 function islandBox() {
-  const call = inCall(), c = ISL.c, x = ISL.x;
+  const call = inCall(), c = ISL.c, x = ISL.x, pl = plOn() ? ISL.p.w : 0;
   if ($('island').classList.contains('nt')) {   // powiadomienie zjeżdża w dół pod pigułką
     const w = call ? c.w + ISL.k.w : ISL.n.w;
-    return {w, h: c.h + ISL.n.h, r: 24, lx: call ? c.w : w};
+    return {w: w + pl, h: c.h + ISL.n.h, r: 24, lx: call ? c.w : w, lo: pl};
   }
   if (islandX) return call ? {w: x.w + ISL.kx.w, h: x.h, r: x.r, lx: x.w} : x;
-  return call ? {w: c.w + ISL.k.w, h: c.h, r: c.r, lx: c.w} : c;
+  return {w: (call ? c.w + ISL.k.w : c.w) + pl, h: c.h, r: c.r, lx: c.w, lo: pl};
+}
+function islandPlayers() {
+  const isl = $('island'), on = plOn(), was = isl.classList.contains('pl');
+  if (game) {
+    const n = game.playing || 0;
+    $('isPn').textContent = n < 10000 ? nf.format(n) : cf.format(n);
+    $('isP').title = n === 1 ? T('1 gracz teraz') : T('{0} graczy teraz', nf.format(n));
+  }
+  isl.classList.toggle('pl', on);
+  if (on !== was && !islandBusy) islandApply(300);
 }
 function islandApply(ms) { if (islandOn && !islandBusy) islandPost(true, islandBox(), ms == null ? 280 : ms); }
 function islandGrow(on) {
   if (!islandOn || islandBusy || islandX === on) return;
   islandX = on;
   $('island').classList.toggle('x', on);
+  $('island').classList.toggle('pl', plOn());
   islandApply(on ? 300 : 260);
   if (on && inCall()) pollLive();
 }
@@ -1640,6 +1662,7 @@ function showNextNotif() {
   if (islandOn) {
     fillNotifEl($('isN'), nNow);
     $('island').classList.add('nt');
+    $('island').classList.toggle('pl', plOn());
     islandApply(320);
   } else {
     fillNotifEl($('toast'), nNow);
@@ -1651,7 +1674,7 @@ function showNextNotif() {
 function hideNotif() {
   clearTimeout(nT); nNow = null;
   $('toast').classList.remove('on');
-  if ($('island').classList.contains('nt')) { $('island').classList.remove('nt'); if (islandOn) islandApply(280); }
+  if ($('island').classList.contains('nt')) { $('island').classList.remove('nt'); $('island').classList.toggle('pl', plOn()); if (islandOn) islandApply(280); }
 }
 function dismissNotif() { nQueue = []; hideNotif(); }
 $('toast').addEventListener('click', dismissNotif);

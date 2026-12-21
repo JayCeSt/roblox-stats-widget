@@ -1,4 +1,4 @@
-﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.7.3)
+﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.7.4)
 
 Uruchomienie:
 1. Zamknij poprzednią wersję widgetu, jeśli jest otwarta.
@@ -23,7 +23,8 @@ Obsługa:
   (wtedy wyślij plik log.txt, ścieżka niżej).
 - Wyspa (jak Dynamic Island w iPhonie): kliknij kafelek z muzyką albo ikonę pigułki na górnym pasku.
   Widget rozpływa się i zamienia w małą czarną pigułkę na środku u góry ekranu, zawsze na wierzchu.
-  Pigułka pokazuje, co gra, i ile zostało do końca utworu. Gdy nic nie gra, pokazuje liczbę graczy.
+  Pigułka pokazuje, co gra, i ile zostało do końca utworu, a z lewej strony liczbę graczy w grze teraz.
+  Gdy nic nie gra, pokazuje samą liczbę graczy.
   Najedź na nią myszą, a urośnie: okładka, pasek postępu, poprzedni, pauza, następny.
   Kliknij pigułkę (poza przyciskami), żeby wrócić do całego widgetu. Widget pamięta, czy był wyspą.
 - Powiadomienia (Ustawienia > Powiadomienia na widgecie: Wyłączone, Tylko Discord, Wszystkie):
