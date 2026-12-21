@@ -45,6 +45,10 @@ With an Open Cloud API key, the hourly chart is filled straight away from Roblox
 
 Create an Open Cloud API key in the Creator Hub with the `universe.analytics:read` permission and add your experience to it. Paste it in the widget's settings. Funnels appear once your game logs funnel steps with `AnalyticsService:LogOnboardingFunnelStepEvent` or `LogFunnelStepEvent`.
 
+## Control centre on the island
+
+Hover over the island and a control row appears under the music: a slider for the Windows volume (click the speaker to mute), a button that mutes your microphone in Discord, and a stopwatch (click to start or pause, double-click to reset; while it runs, the time also shows on the small island). The mic button appears once Discord is connected; the first time you use it, Discord asks you to approve microphone control for your app. You can turn the control centre off in Settings.
+
 ## Game alerts, records and goals
 
 The island tells you on its own when something happens in your game:

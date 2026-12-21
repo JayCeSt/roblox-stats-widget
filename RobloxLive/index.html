@@ -323,6 +323,21 @@ body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,bod
 .ibt.open{position:absolute;right:-4px;width:30px;height:30px;color:rgba(255,255,255,.7)}
 .ibt.open svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #island.game .ir2,#island.game #isPrev,#island.game #isPlay,#island.game #isNext{display:none}
+.ir4{display:flex;align-items:center;gap:8px;margin-top:-2px}
+#island:not(.cc) .ir4{display:none}
+.ibt.sm{width:30px;height:30px;flex:none;color:rgba(255,255,255,.85)}
+.ibt.sm svg{width:17px;height:17px}
+.ibt .xm{display:none}
+#isSpk.off .wv{display:none}#isSpk.off .xm,#isMic.off .xm{display:inline}
+#isMic.off{color:#f87171;background:rgba(248,113,113,.14)}
+#isMic.wait{opacity:.55}
+#isVol{flex:1;min-width:0;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:linear-gradient(90deg,#fff var(--v,50%),rgba(255,255,255,.18) var(--v,50%));outline:none;cursor:pointer;margin:0}
+#isVol::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
+#isVol.off{opacity:.45}
+.ibt.swb{width:auto;height:30px;flex:none;padding:0 10px 0 8px;border-radius:15px;gap:5px;display:flex;align-items:center;background:rgba(255,255,255,.08);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.85)}
+.ibt.swb svg{width:15px;height:15px}
+.ibt.swb.run{background:rgba(52,211,153,.22);color:#a7f3d0}
+#island.sw-on .ic .itime::before{content:attr(data-sw);margin-right:6px;color:#a7f3d0}
 #island.game .ir3{justify-content:flex-start}
 #island.game .ir3::before{content:attr(data-hint);font-size:12px;color:rgba(255,255,255,.55)}
 .music:not(.idle) .minfo{cursor:pointer}
@@ -575,6 +590,9 @@ body.en.editing .panel.nocall .dmeta b::after{content:"Shows up during a call"}
   </div>
 
   <div class="grp glass">
+    <span class="lbl">Wyspa</span>
+    <label class="sw"><span>Centrum sterowania (głośność, mikrofon, stoper)</span><input type="checkbox" id="inCC"><span class="tr"></span></label>
+    <div class="hint" style="margin-bottom:6px">Pokazuje się po najechaniu na wyspę. Wyciszanie mikrofonu działa po połączeniu z Discordem; za pierwszym razem Discord poprosi o zgodę.</div>
     <span class="lbl">Alarmy gry</span>
     <label class="sw"><span>Skoki i spadki graczy, nowy rekord</span><input type="checkbox" id="inAlerts"><span class="tr"></span></label>
     <label class="sw" style="margin-top:4px"><span>Podsumowanie dnia o 21:00</span><input type="checkbox" id="inDaySum"><span class="tr"></span></label>
@@ -648,6 +666,12 @@ body.en.editing .panel.nocall .dmeta b::after{content:"Shows up during a call"}
       <button class="ibt big" id="isPlay" aria-label="Odtwarzaj lub pauza"><svg viewBox="0 0 24 24" id="isPlayIco"><path d="M8 5.5v13l11-6.5z"/></svg></button>
       <button class="ibt" id="isNext" aria-label="Następny utwór"><svg viewBox="0 0 24 24"><path d="M6 6l8 6-8 6z"/><rect x="16.6" y="6" width="2.4" height="12" rx="1"/></svg></button>
       <button class="ibt open" id="isOpen" title="Otwórz cały widget" aria-label="Otwórz cały widget"><svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 20h5v-5M4 4l6 6M20 20l-6-6"/></svg></button>
+    </div>
+    <div class="ir4" id="isCC">
+      <button class="ibt sm" id="isSpk" title="Wycisz dźwięk" aria-label="Wycisz dźwięk"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wv" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="xm" d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      <input type="range" id="isVol" min="0" max="100" step="1" value="50" aria-label="Głośność">
+      <button class="ibt sm hidden" id="isMic" title="Wycisz mikrofon na Discordzie" aria-label="Wycisz mikrofon na Discordzie"><svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="xm" d="M4.5 4.5l15 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+      <button class="ibt swb" id="isSw" title="Stoper: kliknij start/pauza, dwuklik zeruje" aria-label="Stoper"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 13.5V10M10 3.5h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="isSwT">0:00</span></button>
     </div>
   </div>
   <div id="isN"><span class="nico"></span><span class="ntx"><span class="ntop"></span><span class="nbody"></span></span></div>
@@ -911,6 +935,21 @@ const EN = {
   "{0} dzwoni": "{0} is calling",
   "Ogólny": "General",
   "Ty": "You",
+  "Wyspa": "Island",
+  "Centrum sterowania (głośność, mikrofon, stoper)": "Control centre (volume, mic, stopwatch)",
+  "Pokazuje się po najechaniu na wyspę. Wyciszanie mikrofonu działa po połączeniu z Discordem; za pierwszym razem Discord poprosi o zgodę.": "Shows when you hover over the island. Mic mute works once Discord is connected; the first time, Discord asks for permission.",
+  "Wycisz dźwięk": "Mute sound",
+  "Włącz dźwięk": "Unmute sound",
+  "Głośność": "Volume",
+  "Wycisz mikrofon na Discordzie": "Mute your mic on Discord",
+  "Włącz mikrofon na Discordzie": "Unmute your mic on Discord",
+  "Stoper: kliknij start/pauza, dwuklik zeruje": "Stopwatch: click to start or pause, double-click to reset",
+  "Stoper": "Stopwatch",
+  "Mikrofon": "Microphone",
+  "Zatwierdź w aplikacji Discord dostęp do mikrofonu. Potem kliknij jeszcze raz, jeśli trzeba.": "Approve microphone access in the Discord app. Then click again if needed.",
+  "Discord nie dał dostępu do mikrofonu.": "Discord didn't allow microphone control.",
+  "Discord nie jest połączony.": "Discord isn't connected.",
+  "Discord nie przełączył mikrofonu: ": "Discord didn't switch the microphone: ",
   "Rekord graczy": "Player record",
   "Cel graczy": "Player goal",
   "Moje gry": "My games",
@@ -944,7 +983,7 @@ const EN = {
   "Gra nr {0}": "Game {0}",
   "1 gracz": "1 player",
 };
-const EN_PREFIX = ["Windows nie udostępnił sterowania multimediami: ", "Nie pobrałem aktualizacji: ", "Logowanie do Discorda nie wyszło: "];
+const EN_PREFIX = ["Discord nie przełączył mikrofonu: ", "Windows nie udostępnił sterowania multimediami: ", "Nie pobrałem aktualizacji: ", "Logowanie do Discorda nie wyszło: "];
 // T('Polski tekst {0}', x): tekst w bieżącym języku; klucz to polski oryginał
 function T(pl, ...a) {
   let t = LANG === 'en' && EN[pl] != null ? EN[pl] : pl;
@@ -975,7 +1014,7 @@ function translateDom(root) {
   document.title = 'Roblox Live';
 }
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
-const DEF = {placeId: '', every: 60, apiKey: '', funnel: '', days: 7, onTop: false, music: true, games: [], layout: null, island: false, notif: 'off', notifHide: false, discordOn: false, lang: 'auto', alerts: true, daySum: true, goal: 0, rec: {}, sumDay: ''};
+const DEF = {placeId: '', every: 60, apiKey: '', funnel: '', days: 7, onTop: false, music: true, games: [], layout: null, island: false, notif: 'off', notifHide: false, discordOn: false, lang: 'auto', alerts: true, daySum: true, cc: true, goal: 0, rec: {}, sumDay: ''};
 let cfg = {...DEF}, universe = null, game = null, timer = null, anaTimer = null, busy = false;
 
 function parsePlace(s) {
@@ -1675,6 +1714,7 @@ function enterIsland(instant) {
   clearTimeout(nT); nNow = null; nQueue = []; $('toast').classList.remove('on');
   islandBusy = true; islandOn = true; islandX = false;
   const isl = $('island'); isl.classList.remove('x', 'show');
+  isl.classList.toggle('cc', cfg.cc !== false);
   document.body.classList.add('melt');
   setupMusic(); renderIsland();
   const go = () => {
@@ -1710,7 +1750,8 @@ function islandBox() {
     const w = call ? c.w + ISL.k.w : ISL.n.w;
     return {w: w + pl, h: c.h + ISL.n.h, r: 24, lx: call ? c.w : w, lo: pl};
   }
-  if (islandX) return call ? {w: x.w + ISL.kx.w, h: x.h, r: x.r, lx: x.w} : x;
+  const xh = cfg.cc !== false ? x.h + 40 : x.h;
+  if (islandX) return call ? {w: x.w + ISL.kx.w, h: xh, r: x.r, lx: x.w} : {w: x.w, h: xh, r: x.r};
   return {w: (call ? c.w + ISL.k.w : c.w) + pl, h: c.h, r: c.r, lx: c.w, lo: pl};
 }
 function islandPlayers() {
@@ -1731,6 +1772,7 @@ function islandGrow(on) {
   $('island').classList.toggle('pl', plOn());
   islandApply(on ? 300 : 260);
   if (on && inCall()) pollLive();
+  if (on && cfg.cc !== false) ccRefresh();
 }
 $('btnIsland').onclick = () => enterIsland(false);
 $('music').addEventListener('click', ev => { if (editing || ev.target.closest('button')) return; enterIsland(false); });
@@ -1738,12 +1780,65 @@ $('island').addEventListener('pointerenter', () => { clearTimeout(islLeaveT); is
 $('island').addEventListener('pointerleave', () => { clearTimeout(islLeaveT); islLeaveT = setTimeout(() => islandGrow(false), 260); });
 $('island').addEventListener('click', ev => {
   if ($('island').classList.contains('nt')) { dismissNotif(); return; }
-  if (ev.target.closest('button:not(#isOpen)')) return;
+  if (ev.target.closest('button:not(#isOpen),input,.ir4')) return;
   exitIsland();
 });
 $('isPlay').onclick = () => mediaCmd('toggle');
 $('isNext').onclick = () => mediaCmd('next');
 $('isPrev').onclick = () => mediaCmd('prev');
+
+// ---------- centrum sterowania na wyspie: głośność, mikrofon na Discordzie, stoper ----------
+let volT = null, volBusy = false, volMute = false, micBusy = false, lastMicErr = '';
+function volShow(v, mute) {
+  const r = $('isVol'); if (v != null && document.activeElement !== r) r.value = v;
+  r.style.setProperty('--v', r.value + '%');
+  volMute = !!mute; $('isSpk').classList.toggle('off', volMute); r.classList.toggle('off', volMute);
+  $('isSpk').title = volMute ? T('Włącz dźwięk') : T('Wycisz dźwięk');
+}
+async function ccRefresh() {
+  if (volBusy) return;
+  try { const r = await api('/volume'); if (r && r.ok) volShow(r.vol, r.mute); } catch {}
+  micShow();
+}
+$('isVol').addEventListener('input', () => {
+  const r = $('isVol'); r.style.setProperty('--v', r.value + '%');
+  clearTimeout(volT);
+  volT = setTimeout(async () => { volBusy = true; try { const x = await api('/volume', {vol: Number(r.value), mute: false}); if (x && x.ok) volShow(null, x.mute); } catch {} finally { volBusy = false; } }, 60);
+});
+$('isSpk').onclick = async () => { try { const x = await api('/volume', {mute: !volMute}); if (x && x.ok) volShow(x.vol, x.mute); } catch {} };
+function micShow() {
+  const b = $('isMic'), d = live.d, ok = cfg.discordOn && d && (d.status === 'ready' || d.status === 'auth');
+  b.classList.toggle('hidden', !ok);
+  if (!ok) return;
+  b.classList.toggle('off', !!d.mute);
+  b.classList.toggle('wait', !!d.askWrite);
+  b.title = d.askWrite ? T('Zatwierdź okienko w aplikacji Discord.') : d.mute ? T('Włącz mikrofon na Discordzie') : T('Wycisz mikrofon na Discordzie');
+  if (d.micError && d.micError !== lastMicErr) pushNotif({app: 'Discord', title: T('Mikrofon'), body: TE(d.micError)});
+  lastMicErr = d.micError || '';
+}
+$('isMic').onclick = async () => {
+  if (micBusy || !live.d) return; micBusy = true;
+  try {
+    const r = await api('/discord/mute', {mute: !live.d.mute});
+    if (r && r.auth) pushNotif({app: 'Discord', title: T('Mikrofon'), body: T('Zatwierdź w aplikacji Discord dostęp do mikrofonu. Potem kliknij jeszcze raz, jeśli trzeba.')});
+    else if (r && r.ok === false && r.error) pushNotif({app: 'Discord', title: T('Mikrofon'), body: TE(r.error)});
+  } catch {} finally { micBusy = false; pollLive(); }
+};
+// stoper liczy sam na stronie; gdy chodzi, czas widać też na małej wyspie
+let swStart = 0, swAcc = 0, swT = null;
+const swNow = () => swAcc + (swStart ? Date.now() - swStart : 0);
+function swTick() {
+  const s = swNow() / 1000, txt = fmtLong(s);
+  $('isSwT').textContent = txt;
+  const isl = $('island'); isl.classList.toggle('sw-on', !!swStart);
+  for (const el of isl.querySelectorAll('.ic .itime')) el.dataset.sw = swStart ? '⏱ ' + txt : '';
+}
+$('isSw').onclick = () => {
+  if (swStart) { swAcc += Date.now() - swStart; swStart = 0; clearInterval(swT); swT = null; }
+  else { swStart = Date.now(); swT = setInterval(swTick, 1000); }
+  $('isSw').classList.toggle('run', !!swStart); swTick();
+};
+$('isSw').addEventListener('dblclick', () => { swStart = 0; swAcc = 0; clearInterval(swT); swT = null; $('isSw').classList.remove('run'); swTick(); });
 
 // ---------- powiadomienia i rozmowy z Discorda ----------
 // Program czyta historię powiadomień Windows (tylko odczyt) i łączy się z aplikacją Discord przez jej
@@ -1915,6 +2010,7 @@ document.addEventListener('visibilitychange', () => {
 
 // ustawienia Discorda
 function renderDiscordSetup() {
+  if (islandOn && islandX) micShow();
   const d = live.d, st = $('dStatus'); if (!st) return;
   const s = d ? d.status : 'off';
   let txt = '', bad = false;
@@ -2226,6 +2322,7 @@ async function openSettings() {
   segSet('every', cfg.every); segSet('days', cfg.days);
   $('inKey').value = cfg.apiKey;
   segSet('lang', cfg.lang === 'pl' || cfg.lang === 'en' ? cfg.lang : 'auto');
+  $('inCC').checked = cfg.cc !== false;
   $('inAlerts').checked = cfg.alerts !== false; $('inDaySum').checked = cfg.daySum !== false;
   $('inGoal').value = Number(cfg.goal) > 0 ? String(cfg.goal) : '';
   segSet('notif', cfg.notif || 'off'); $('inNHide').checked = !!cfg.notifHide;
@@ -2255,6 +2352,7 @@ async function saveSettings() {
   cfg.layout = layout; cfg.music = isOn('music');
   cfg.notif = segGet('notif') || 'off'; cfg.notifHide = $('inNHide').checked;
   cfg.lang = segGet('lang') || 'auto';
+  cfg.cc = $('inCC').checked; $('island').classList.toggle('cc', cfg.cc !== false);
   cfg.alerts = $('inAlerts').checked; cfg.daySum = $('inDaySum').checked;
   const hadGoal = Number(cfg.goal) > 0;
   cfg.goal = Math.max(0, parseInt($('inGoal').value.replace(/[^\d]/g, ''), 10) || 0);

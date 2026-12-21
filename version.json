@@ -1,6 +1,6 @@
 {
-  "version": "1.8.0",
+  "version": "1.8.1",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "e20bb46f8f74aabaf36a50a20e9927ae22d1616e0547b904add1f90d85b9f0c9",
-  "notes": "Alarmy gry na wyspie: skoki i spadki graczy, nowy rekord, cel graczy, podsumowanie dnia. Nowe kafelki: Rekord graczy, Cel graczy i Moje gry (wszystkie Twoje gry naraz)."
+  "sha256": "42f9b16152965cdfcc6c51a1b812f246ee5359888aed4a9774ab4a5bfd0d572b",
+  "notes": "Centrum sterowania na wyspie: głośność Windows, wyciszanie mikrofonu na Discordzie i stoper."
 }

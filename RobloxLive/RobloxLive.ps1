@@ -123,7 +123,7 @@ Log "start port=$port"
 
 $http = New-Object System.Net.Http.HttpClient
 $http.Timeout = [TimeSpan]::FromSeconds(25)
-$AppVersion = '1.8.0'
+$AppVersion = '1.8.1'
 $http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
 $allowedHosts = @('apis.roblox.com', 'games.roblox.com', 'thumbnails.roblox.com')
 $script:pending = New-Object System.Collections.ArrayList
@@ -316,6 +316,62 @@ public static class RLNotif {
 }
 
 // Talks to the Discord desktop app over its official local RPC pipe, using the user's own Discord application.
+// Głośność systemu (Core Audio, domyślne wyjście dźwięku)
+public static class RLAudio {
+  [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumeratorCo { }
+  [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDeviceEnumerator {
+    [PreserveSig] int EnumAudioEndpoints(int dataFlow, int mask, out IntPtr devices);
+    [PreserveSig] int GetDefaultAudioEndpoint(int dataFlow, int role, out IMMDevice device);
+  }
+  [ComImport, Guid("D666063F-1587-4E43-81F1-B948E807363F"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IMMDevice {
+    [PreserveSig] int Activate(ref Guid iid, int clsCtx, IntPtr activationParams, [MarshalAs(UnmanagedType.IUnknown)] out object iface);
+  }
+  [ComImport, Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+  interface IAudioEndpointVolume {
+    [PreserveSig] int RegisterControlChangeNotify(IntPtr notify);
+    [PreserveSig] int UnregisterControlChangeNotify(IntPtr notify);
+    [PreserveSig] int GetChannelCount(out uint count);
+    [PreserveSig] int SetMasterVolumeLevel(float db, ref Guid ctx);
+    [PreserveSig] int SetMasterVolumeLevelScalar(float level, ref Guid ctx);
+    [PreserveSig] int GetMasterVolumeLevel(out float db);
+    [PreserveSig] int GetMasterVolumeLevelScalar(out float level);
+    [PreserveSig] int SetChannelVolumeLevel(uint ch, float db, ref Guid ctx);
+    [PreserveSig] int SetChannelVolumeLevelScalar(uint ch, float level, ref Guid ctx);
+    [PreserveSig] int GetChannelVolumeLevel(uint ch, out float db);
+    [PreserveSig] int GetChannelVolumeLevelScalar(uint ch, out float level);
+    [PreserveSig] int SetMute([MarshalAs(UnmanagedType.Bool)] bool mute, ref Guid ctx);
+    [PreserveSig] int GetMute([MarshalAs(UnmanagedType.Bool)] out bool mute);
+  }
+  static Guid ctxId = Guid.NewGuid();
+  static IAudioEndpointVolume Ep() {
+    IMMDeviceEnumerator en = (IMMDeviceEnumerator)new MMDeviceEnumeratorCo();
+    IMMDevice dev;
+    Marshal.ThrowExceptionForHR(en.GetDefaultAudioEndpoint(0, 1, out dev));   // eRender, eMultimedia
+    Guid iid = typeof(IAudioEndpointVolume).GUID; object o;
+    Marshal.ThrowExceptionForHR(dev.Activate(ref iid, 23, IntPtr.Zero, out o));   // CLSCTX_ALL
+    return (IAudioEndpointVolume)o;
+  }
+  // zwraca JSON {ok, vol 0-100, mute} albo {ok:false, error}
+  public static string Get() {
+    try {
+      IAudioEndpointVolume v = Ep(); float l; bool m;
+      Marshal.ThrowExceptionForHR(v.GetMasterVolumeLevelScalar(out l));
+      Marshal.ThrowExceptionForHR(v.GetMute(out m));
+      return "{\"ok\":true,\"vol\":" + ((int)Math.Round(l * 100)).ToString(System.Globalization.CultureInfo.InvariantCulture) + ",\"mute\":" + (m ? "true" : "false") + "}";
+    } catch (Exception e) { return RLDiscord.Json(new Dictionary<string, object> { { "ok", false }, { "error", e.Message } }); }
+  }
+  public static string Set(int vol, int mute) {
+    try {
+      IAudioEndpointVolume v = Ep();
+      if (vol >= 0) Marshal.ThrowExceptionForHR(v.SetMasterVolumeLevelScalar(Math.Min(100, vol) / 100f, ref ctxId));
+      if (mute >= 0) Marshal.ThrowExceptionForHR(v.SetMute(mute == 1, ref ctxId));
+    } catch (Exception e) { return RLDiscord.Json(new Dictionary<string, object> { { "ok", false }, { "error", e.Message } }); }
+    return Get();
+  }
+}
+
 public static class RLDiscord {
   static readonly object L = new object();
   static string cfgPath = "";
@@ -337,6 +393,11 @@ public static class RLDiscord {
   static long noteSeq = 0;
   static Dictionary<string, string> pending = new Dictionary<string, string>();
   const string Scopes = "rpc rpc.voice.read rpc.notifications.read identify";
+  // wyciszanie mikrofonu potrzebuje dodatkowej zgody; prosimy o nią dopiero, gdy ktoś kliknie mikrofon
+  const string ScopesWrite = "rpc rpc.voice.read rpc.voice.write rpc.notifications.read identify";
+  static bool canWrite = false, askWrite = false, selfMute = false, selfDeaf = false, haveVoice = false;
+  static int wantMute = -1;
+  public static string MicError = "";
   const string Redirect = "http://localhost";
 
   public static void Init(string path) {
@@ -532,12 +593,21 @@ public static class RLDiscord {
         else { refresh = ""; Save(true); Authorize(); }
         return;
       }
+      if (cmd == "AUTHORIZE" && askWrite) {   // zgoda na mikrofon odrzucona: zostajemy przy tym, co było
+        askWrite = false; wantMute = -1;
+        MicError = RLSec.L("Discord nie dał dostępu do mikrofonu.", "Discord didn't allow microphone control.") + (msg.Length > 0 ? " (" + msg + ")" : "");
+        if (access.Length > 0) Authenticate(); else { Status = "error"; Error = Explain(code, msg); running = false; ClosePipe(); }
+        return;
+      }
       if (cmd == "AUTHORIZE") { Status = "error"; Error = Explain(code, msg); running = false; ClosePipe(); return; }
+      if (cmd == "SET_VOICE_SETTINGS") { wantMute = -1; MicError = RLSec.L("Discord nie przełączył mikrofonu: ", "Discord didn't switch the microphone: ") + msg; return; }
+      if (cmd == "GET_VOICE_SETTINGS" || tag == "vset") return;
       if (cmd == "SUBSCRIBE" && evt == "ERROR" && tag == "notif") return; // notifications not allowed: ignore quietly
       if (cmd == "GET_SELECTED_VOICE_CHANNEL" || cmd == "SUBSCRIBE") { Error = Explain(code, msg); }
       return;
     }
     if (cmd == "AUTHORIZE") {
+      askWrite = false;
       string code = S(data, "code");
       Status = "auth";
       if (Token("authorization_code", code)) Authenticate();
@@ -548,15 +618,30 @@ public static class RLDiscord {
       Dictionary<string, object> u = D(data, "user");
       if (u != null) UserName = Name(u);
       Status = "ready"; Error = "";
+      canWrite = false;
+      object sc; ArrayList scl = data != null && data.TryGetValue("scopes", out sc) ? sc as ArrayList : null;
+      if (scl != null) foreach (object o in scl) if (Convert.ToString(o) == "rpc.voice.write") canWrite = true;
+      Cmd("SUBSCRIBE", null, "VOICE_SETTINGS_UPDATE", "vset");
+      Cmd("GET_VOICE_SETTINGS", null, null, "vset");
+      if (canWrite && wantMute >= 0) { Cmd("SET_VOICE_SETTINGS", A("mute", wantMute == 1), null, null); }
       Cmd("SUBSCRIBE", null, "VOICE_CHANNEL_SELECT", null);
       Cmd("SUBSCRIBE", null, "NOTIFICATION_CREATE", "notif");
       Cmd("GET_SELECTED_VOICE_CHANNEL", null, null, "chan");
       return;
     }
     if (cmd == "GET_SELECTED_VOICE_CHANNEL" || cmd == "GET_CHANNEL") { SetChannel(data); return; }
+    if (cmd == "GET_VOICE_SETTINGS" || cmd == "SET_VOICE_SETTINGS") {
+      lock (L) { selfMute = B(data, "mute"); selfDeaf = B(data, "deaf"); haveVoice = data != null; }
+      if (cmd == "SET_VOICE_SETTINGS") { wantMute = -1; MicError = ""; }
+      return;
+    }
     if (cmd == "GET_GUILD") { lock (L) { if (S(data, "id") == guildId) guildName = S(data, "name"); } return; }
     if (cmd != "DISPATCH") return;
 
+    if (evt == "VOICE_SETTINGS_UPDATE") {
+      lock (L) { selfMute = B(data, "mute"); selfDeaf = B(data, "deaf"); haveVoice = true; }
+      return;
+    }
     if (evt == "VOICE_CHANNEL_SELECT") {
       string id = S(data, "channel_id");
       if (id.Length == 0) { lock (L) { Unsub(); ClearChannel(); } }
@@ -599,7 +684,7 @@ public static class RLDiscord {
     Status = "auth";
     Dictionary<string, object> a = new Dictionary<string, object>();
     a["client_id"] = clientId;
-    a["scopes"] = Scopes.Split(' ');
+    a["scopes"] = (askWrite ? ScopesWrite : Scopes).Split(' ');
     Cmd("AUTHORIZE", a, null, null);
   }
 
@@ -692,12 +777,24 @@ public static class RLDiscord {
     p["deaf"] = B(vs, "self_deaf") || B(vs, "deaf");
   }
 
+  // Mikrofon: bez zgody na sterowanie najpierw prosimy o nią w aplikacji Discord (okienko do zatwierdzenia).
+  public static string SetMute(bool mute) {
+    if (Status != "ready" || pipe == null) return RLSec.L("Discord nie jest połączony.", "Discord isn't connected.");
+    MicError = "";
+    wantMute = mute ? 1 : 0;
+    if (canWrite) { Cmd("SET_VOICE_SETTINGS", A("mute", mute), null, null); return ""; }
+    askWrite = true; Authorize();
+    return "auth";
+  }
+
   // Snapshot for the page. Notifications newer than 'since' are included.
   public static string State(long since) {
     Dictionary<string, object> s = new Dictionary<string, object>();
     lock (L) {
       s["status"] = Status; s["error"] = Error; s["user"] = UserName;
       s["clientId"] = clientId; s["hasSecret"] = secret.Length > 0;
+      s["mute"] = wantMute >= 0 ? wantMute == 1 : selfMute; s["deaf"] = selfDeaf; s["voice"] = haveVoice;
+      s["canWrite"] = canWrite; s["micError"] = MicError; s["askWrite"] = askWrite;
       if (chanId.Length > 0) {
         Dictionary<string, object> c = new Dictionary<string, object>();
         c["id"] = chanId; c["name"] = chanName; c["type"] = chanType; c["guild"] = guildName; c["guildId"] = guildId;
@@ -1672,6 +1769,19 @@ function Handle($ctx) {
       [RLDiscord]::Setup([string]$body.clientId, [string]$body.clientSecret)
       if ([RLDiscord]::ClientId -and [RLDiscord]::HasSecret) { [RLDiscord]::Start() }
       SendJson $ctx ([string][RLDiscord]::State(0))
+    }
+    '/volume' {
+      if (-not (Ensure-Extra)) { SendJson $ctx @{ ok = $false; error = (Tx 'Ta funkcja nie uruchomiła się na tym komputerze.' 'This feature did not start on this PC.') }; return }
+      if ($req.HttpMethod -eq 'POST') {
+        $v = -1; if ($null -ne $body.vol) { $v = [Math]::Max(0, [Math]::Min(100, [int]$body.vol)) }
+        $mu = -1; if ($null -ne $body.mute) { $mu = $(if ([bool]$body.mute) { 1 } else { 0 }) }
+        SendJson $ctx ([string][RLAudio]::Set($v, $mu))
+      } else { SendJson $ctx ([string][RLAudio]::Get()) }
+    }
+    '/discord/mute' {
+      if (-not (Ensure-Extra)) { SendJson $ctx @{ ok = $false; error = (Tx 'Ta funkcja nie uruchomiła się na tym komputerze.' 'This feature did not start on this PC.') }; return }
+      $r = [string][RLDiscord]::SetMute([bool]$body.mute)
+      SendJson $ctx @{ ok = ($r -eq '' -or $r -eq 'auth'); auth = ($r -eq 'auth'); error = $(if ($r -ne '' -and $r -ne 'auth') { $r } else { '' }) }
     }
     '/discord/stop' {
       if (Ensure-Extra) { [RLDiscord]::Stop([bool]$body.forget) }
