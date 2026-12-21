@@ -1,6 +1,6 @@
 {
-  "version": "1.7.2",
+  "version": "1.7.3",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "04b5abc93555d2ad307ccb8d2559ba9e3acb62d59301bcb18e6dfea6314797fe",
-  "notes": "Zmiana języka działa od razu po kliknięciu i zostaje po ponownym uruchomieniu."
+  "sha256": "6cdacbb1cf02c75add44c85c6e9ccdbf92914d1ae2b97f9b92a5b09cf1144a72",
+  "notes": "Zmiana gry: przycisk Wklej przy polu, menu Wklej pod prawym przyciskiem w polach tekstowych, pole gry zawsze klikalne, Enter zapisuje, podpowiedź przy linku z Udostępnij."
 }

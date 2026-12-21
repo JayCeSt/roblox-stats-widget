@@ -27,6 +27,15 @@ $cfgPath  = Join-Path $data 'config.json'
 $wndPath  = Join-Path $data 'window.json'
 $lockPath = Join-Path $data 'running.json'
 $logPath  = Join-Path $data 'log.txt'
+# Jezyk: z ustawien widgetu, a przy "auto" z jezyka Windows (polski albo angielski).
+$script:lang = 'pl'
+function Set-Lang([string]$v) {
+  if ($v -ne 'pl' -and $v -ne 'en') { $v = $(if ([Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'pl') { 'pl' } else { 'en' }) }
+  $script:lang = $v
+  try { if ($script:extraOk) { [RLSec]::En = ($v -eq 'en') } } catch {}
+}
+try { $lc = $null; if (Test-Path $cfgPath) { $lc = (Get-Content $cfgPath -Raw -Encoding UTF8 | ConvertFrom-Json).lang }; Set-Lang ([string]$lc) } catch { Set-Lang '' }
+function Tx([string]$pl, [string]$en) { if ($script:lang -eq 'en') { return $en } else { return $pl } }
 function Log($m) { try { Add-Content -Path $logPath -Value ((Get-Date).ToString('s') + '  ' + $m) -Encoding UTF8 } catch {} }
 
 # Pliki z pobranego zipa maja znacznik "z internetu"; bez zdjecia go .NET nie wczyta bibliotek WebView2.
@@ -106,7 +115,7 @@ foreach ($p in 47613..47640) {
   } catch { }
 }
 if (-not $listener) {
-  [System.Windows.Forms.MessageBox]::Show('Nie udało się uruchomić Roblox Live: porty 47613-47640 są zajęte.', 'Roblox Live') | Out-Null
+  [System.Windows.Forms.MessageBox]::Show((Tx 'Nie udało się uruchomić Roblox Live: porty 47613-47640 są zajęte.' 'Roblox Live could not start: ports 47613-47640 are in use.'), 'Roblox Live') | Out-Null
   exit 1
 }
 @{ port = $port; token = $token } | ConvertTo-Json | Set-Content -Path $lockPath -Encoding UTF8
@@ -114,7 +123,7 @@ Log "start port=$port"
 
 $http = New-Object System.Net.Http.HttpClient
 $http.Timeout = [TimeSpan]::FromSeconds(25)
-$AppVersion = '1.7.0'
+$AppVersion = '1.7.3'
 $http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
 $allowedHosts = @('apis.roblox.com', 'games.roblox.com', 'thumbnails.roblox.com')
 $script:pending = New-Object System.Collections.ArrayList
@@ -172,6 +181,8 @@ using System.Web.Script.Serialization;
 using System.Xml;
 
 public static class RLSec {
+  public static bool En;
+  public static string L(string pl, string en) { return En ? en : pl; }
   static readonly byte[] Salt = Encoding.UTF8.GetBytes("RobloxLive.v1");
   public static string Protect(string plain) {
     if (string.IsNullOrEmpty(plain)) return "";
@@ -238,14 +249,14 @@ public static class RLNotif {
   public static List<Dictionary<string, object>> Poll() {
     List<Dictionary<string, object>> res = new List<Dictionary<string, object>>();
     string path = DbPath;
-    if (!File.Exists(path)) { lastErr = "brak pliku historii powiadomień"; return res; }
+    if (!File.Exists(path)) { lastErr = RLSec.L("brak pliku historii powiadomień", "the notification history file is missing"); return res; }
     DateTime d = File.GetLastWriteTimeUtc(path);
     DateTime w = File.Exists(path + "-wal") ? File.GetLastWriteTimeUtc(path + "-wal") : DateTime.MinValue;
     if (lastId >= 0 && d == lastDb && w == lastWal) return res;
     IntPtr db = IntPtr.Zero, st = IntPtr.Zero;
     try {
       if (Open(Z(path), out db, OPEN_READONLY, IntPtr.Zero) != SQLITE_OK) {
-        lastErr = db != IntPtr.Zero ? Marshal.PtrToStringAnsi(ErrMsg(db)) : "nie mogę otworzyć historii powiadomień";
+        lastErr = db != IntPtr.Zero ? Marshal.PtrToStringAnsi(ErrMsg(db)) : RLSec.L("nie mogę otworzyć historii powiadomień", "can't open the notification history");
         return res;
       }
       BusyTimeout(db, 400);
@@ -493,10 +504,10 @@ public static class RLDiscord {
   }
 
   static string Explain(string code, string msg) {
-    if (code == "4000" || msg.ToLower().Contains("invalid client")) return "Discord nie zna tego Client ID. Sprawdź, czy jest skopiowany w całości.";
-    if (code == "5000" || msg.ToLower().Contains("denied") || msg.ToLower().Contains("cancel")) return "Połączenie odrzucone w Discordzie.";
-    if (code == "4006" || msg.ToLower().Contains("scope")) return "Discord nie dał dostępu do rozmów. Dodaj siebie jako testera aplikacji (App Testers) i spróbuj ponownie.";
-    return msg.Length > 0 ? "Discord: " + msg : "Discord zamknął połączenie.";
+    if (code == "4000" || msg.ToLower().Contains("invalid client")) return RLSec.L("Discord nie zna tego Client ID. Sprawdź, czy jest skopiowany w całości.", "Discord doesn't recognise this Client ID. Check that you copied all of it.");
+    if (code == "5000" || msg.ToLower().Contains("denied") || msg.ToLower().Contains("cancel")) return RLSec.L("Połączenie odrzucone w Discordzie.", "The connection was declined in Discord.");
+    if (code == "4006" || msg.ToLower().Contains("scope")) return RLSec.L("Discord nie dał dostępu do rozmów. Dodaj siebie jako testera aplikacji (App Testers) i spróbuj ponownie.", "Discord didn't give access to calls. Add yourself under App Testers and try again.");
+    return msg.Length > 0 ? "Discord: " + msg : RLSec.L("Discord zamknął połączenie.", "Discord closed the connection.");
   }
 
   static void Handle(Dictionary<string, object> m) {
@@ -624,9 +635,9 @@ public static class RLDiscord {
         string txt = "";
         try { if (e.Response != null) using (StreamReader rd = new StreamReader(e.Response.GetResponseStream())) txt = rd.ReadToEnd(); } catch { }
         if (redirect != null && txt.Contains("redirect_uri")) continue;
-        if (txt.Contains("invalid_client")) Error = "Discord nie przyjął Client Secret. Skopiuj go jeszcze raz (Reset Secret).";
-        else if (txt.Contains("redirect_uri")) Error = "Dodaj w Discord Developer Portal przekierowanie http://localhost (OAuth2 → Redirects).";
-        else Error = "Logowanie do Discorda nie wyszło: " + (txt.Length > 0 ? txt : e.Message);
+        if (txt.Contains("invalid_client")) Error = RLSec.L("Discord nie przyjął Client Secret. Skopiuj go jeszcze raz (Reset Secret).", "Discord didn't accept the Client Secret. Copy it again (Reset Secret).");
+        else if (txt.Contains("redirect_uri")) Error = RLSec.L("Dodaj w Discord Developer Portal przekierowanie http://localhost (OAuth2 → Redirects).", "Add the redirect http://localhost in the Discord Developer Portal (OAuth2 → Redirects).");
+        else Error = RLSec.L("Logowanie do Discorda nie wyszło: ", "Signing in to Discord failed: ") + (txt.Length > 0 ? txt : e.Message);
         if (grant == "refresh_token") { refresh = ""; access = ""; }
         return false;
       } catch (Exception e) { Error = e.Message; return false; }
@@ -715,8 +726,9 @@ function Ensure-Extra {
     Add-Type -AssemblyName System.Xml
     $refs = @([System.Web.Script.Serialization.JavaScriptSerializer].Assembly.Location, [Security.Cryptography.ProtectedData].Assembly.Location, [System.Xml.XmlDocument].Assembly.Location, [System.Uri].Assembly.Location, [System.IO.Pipes.NamedPipeClientStream].Assembly.Location)
     Add-Type -TypeDefinition $rlExtraCs -Language CSharp -ReferencedAssemblies $refs -IgnoreWarnings -ErrorAction Stop
-    [RLDiscord]::Init((Join-Path $data 'discord.json'))
     $script:extraOk = $true
+    [RLSec]::En = ($script:lang -eq 'en')
+    [RLDiscord]::Init((Join-Path $data 'discord.json'))
   } catch {
     Log ('powiadomienia/discord: ' + $_.Exception.Message)
     $script:extraOk = $false
@@ -724,7 +736,7 @@ function Ensure-Extra {
   return $script:extraOk
 }
 function Get-Live($q) {
-  if (-not (Ensure-Extra)) { return '{"ok":false,"error":"Ta funkcja nie uruchomiła się na tym komputerze (szczegóły w log.txt)."}' }
+  if (-not (Ensure-Extra)) { return ('{"ok":false,"error":' + (ConvertTo-Json (Tx 'Ta funkcja nie uruchomiła się na tym komputerze (szczegóły w log.txt).' 'This feature did not start on this PC (details in log.txt).')) + '}') }
   $since = 0L; [void][int64]::TryParse([string]$q['since'], [ref]$since)
   $n = '[]'; $nerr = ''
   if ([string]$q['notif'] -eq '1') {
@@ -755,9 +767,9 @@ function SendJson($ctx, $obj, [int]$status = 200) {
 
 function Start-Proxy($ctx, $req) {
   $u = $null
-  if (-not [Uri]::TryCreate([string]$req.url, [UriKind]::Absolute, [ref]$u)) { SendJson $ctx @{ status = 0; error = 'Zły adres' }; return }
+  if (-not [Uri]::TryCreate([string]$req.url, [UriKind]::Absolute, [ref]$u)) { SendJson $ctx @{ status = 0; error = (Tx 'Zły adres' 'Bad address') }; return }
   $hostOk = ($allowedHosts -contains $u.Host) -or $u.Host.EndsWith('.rbxcdn.com')
-  if ($u.Scheme -ne 'https' -or -not $hostOk) { SendJson $ctx @{ status = 0; error = 'Ten adres nie jest dozwolony' }; return }
+  if ($u.Scheme -ne 'https' -or -not $hostOk) { SendJson $ctx @{ status = 0; error = (Tx 'Ten adres nie jest dozwolony' 'This address is not allowed') }; return }
   $method = if ($req.method -eq 'POST') { [System.Net.Http.HttpMethod]::Post } else { [System.Net.Http.HttpMethod]::Get }
   $msg = New-Object System.Net.Http.HttpRequestMessage($method, $u)
   if ($req.body) { $msg.Content = New-Object System.Net.Http.StringContent([string]$req.body, [Text.Encoding]::UTF8, 'application/json') }
@@ -769,7 +781,7 @@ function Start-Proxy($ctx, $req) {
 }
 function Finish-Proxy($p) {
   if ($p.task.IsFaulted -or $p.task.IsCanceled) {
-    $err = 'Brak połączenia z Roblox'
+    $err = (Tx 'Brak połączenia z Roblox' 'No connection to Roblox')
     if ($p.task.Exception) { $err = $p.task.Exception.GetBaseException().Message }
     SendJson $p.ctx @{ status = 0; error = $err }; return
   }
@@ -814,7 +826,7 @@ function Finish-UpdateCheck($p) {
     [void]$script:pending.Add(@{ ctx = $p.ctx; task = $updHttp.GetStringAsync($u); kind = 'updcheck' }); return
   }
   if ($p.task.IsFaulted -or $p.task.IsCanceled) {
-    $script:updErr = 'Nie sprawdziłem aktualizacji: brak połączenia z GitHubem'
+    $script:updErr = (Tx 'Nie sprawdziłem aktualizacji: brak połączenia z GitHubem' 'Could not check for updates: no connection to GitHub')
     if ($p.task.Exception) { Log ("update check: " + $p.task.Exception.GetBaseException().Message) }
     SendJson $p.ctx (Get-UpdateState); return
   }
@@ -874,12 +886,12 @@ function Finish-UpdateDownload {
   }
   $script:updViaApi = $false
   try {
-    if ($t.IsFaulted -or $t.IsCanceled) { $m = 'brak połączenia'; if ($t.Exception) { $m = $t.Exception.GetBaseException().Message }; throw "Nie pobrałem aktualizacji: $m" }
+    if ($t.IsFaulted -or $t.IsCanceled) { $m = 'brak połączenia'; if ($t.Exception) { $m = $t.Exception.GetBaseException().Message }; throw ((Tx 'Nie pobrałem aktualizacji: ' 'Could not download the update: ') + $m) }
     $bytes = [byte[]]$t.Result
-    if ($bytes.Length -lt 20000) { throw 'Pobrany plik jest za mały' }
+    if ($bytes.Length -lt 20000) { throw (Tx 'Pobrany plik jest za mały' 'The downloaded file is too small') }
     $sha = [Security.Cryptography.SHA256]::Create()
     $hash = ([BitConverter]::ToString($sha.ComputeHash($bytes))).Replace('-', '').ToLower()
-    if ($hash -ne $script:updInfo.sha256) { throw 'Pobrany plik się nie zgadza (GitHub mógł jeszcze nie odświeżyć). Spróbuj za kilka minut.' }
+    if ($hash -ne $script:updInfo.sha256) { throw (Tx 'Pobrany plik się nie zgadza (GitHub mógł jeszcze nie odświeżyć). Spróbuj za kilka minut.' 'The downloaded file does not match (GitHub may not have refreshed yet). Try again in a few minutes.') }
     $dir = Join-Path $env:TEMP ('RobloxLive-update-' + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $zip = Join-Path $dir 'RobloxLive.zip'
@@ -1494,7 +1506,7 @@ function Get-Media([string]$have) {
   Init-Media
   if (-not $script:media) {
     $why = $script:mediaErr; if ($errs.Count) { $why = ($errs -join '; ') }
-    return @{ ok = $false; error = ('Windows nie udostępnił sterowania multimediami: ' + $why) }
+    return @{ ok = $false; error = ((Tx 'Windows nie udostępnił sterowania multimediami: ' 'Windows did not give access to media controls: ') + $why) }
   }
   try {
     $s = Get-MediaSession
@@ -1616,6 +1628,7 @@ function Handle($ctx) {
     '/config' {
       if ($req.HttpMethod -eq 'POST') {
         Save-Config $body
+        Set-Lang ([string]$body.lang)
         SendJson $ctx @{ ok = $true }
       } else {
         SendJson $ctx ([string](Get-ConfigForPage))
@@ -1655,7 +1668,7 @@ function Handle($ctx) {
     '/media/cmd' { $ok = $false; try { $ok = Invoke-MediaCmd ([string]$body.cmd) } catch { Log ('media polecenie: ' + (Get-ErrText $_)) }; SendJson $ctx @{ ok = [bool]$ok } }
     '/live' { SendJson $ctx ([string](Get-Live $req.QueryString)) }
     '/discord/setup' {
-      if (-not (Ensure-Extra)) { SendJson $ctx @{ ok = $false; error = 'Ta funkcja nie uruchomiła się na tym komputerze.' }; return }
+      if (-not (Ensure-Extra)) { SendJson $ctx @{ ok = $false; error = (Tx 'Ta funkcja nie uruchomiła się na tym komputerze.' 'This feature did not start on this PC.') }; return }
       [RLDiscord]::Setup([string]$body.clientId, [string]$body.clientSecret)
       if ([RLDiscord]::ClientId -and [RLDiscord]::HasSecret) { [RLDiscord]::Start() }
       SendJson $ctx ([string][RLDiscord]::State(0))
@@ -1769,8 +1782,13 @@ function Set-Island($m) {
     }
     $wa = [System.Windows.Forms.Screen]::FromRectangle($script:isl.normal).WorkingArea
     $mg = [int](10 * $sc)
-    # na srodku u gory ekranu, jak wyspa w iPhonie
-    $to = New-Object System.Drawing.Rectangle(([int]($wa.Left + ($wa.Width - $w) / 2)), ($wa.Top + $mg), $w, $h)
+    # na srodku u gory ekranu, jak wyspa w iPhonie; lx = szerokosc czesci z muzyka, ktora zostaje na srodku,
+    # a reszta (rozmowa z Discorda) wystaje w prawo
+    $lx = [int]$m.lx; if ($lx -le 0 -or $lx -gt $w) { $lx = $w }
+    $x = [int]($wa.Left + ($wa.Width - $lx) / 2)
+    if ($x + $w -gt $wa.Right - $mg) { $x = $wa.Right - $mg - $w }
+    if ($x -lt $wa.Left + $mg) { $x = $wa.Left + $mg }
+    $to = New-Object System.Drawing.Rectangle($x, ($wa.Top + $mg), $w, $h)
     $r0 = $script:isl.r; $script:isl.r = $r
     Start-WinAnim $to $r0 $r $ms ''
   } else {
@@ -1808,7 +1826,7 @@ function Hide-Widget {
   $flag = Join-Path $data 'tray-hint.txt'
   if ($script:tray -and -not (Test-Path $flag)) {
     try {
-      $script:tray.ShowBalloonTip(6000, 'Roblox Live', 'Widget działa dalej. Kliknij tę ikonę przy zegarze, żeby go pokazać.', [System.Windows.Forms.ToolTipIcon]::None)
+      $script:tray.ShowBalloonTip(6000, 'Roblox Live', (Tx 'Widget działa dalej. Kliknij tę ikonę przy zegarze, żeby go pokazać.' 'The widget is still running. Click this icon by the clock to show it.'), [System.Windows.Forms.ToolTipIcon]::None)
       Set-Content -Path $flag -Value 'ok'
     } catch {}
   }
@@ -1822,16 +1840,19 @@ function New-Tray {
   try { $ni.Icon = New-Object System.Drawing.Icon($ico, [System.Windows.Forms.SystemInformation]::SmallIconSize) } catch { $ni.Icon = $script:form.Icon }
   $ni.Text = 'Roblox Live'
   $menu = New-Object System.Windows.Forms.ContextMenuStrip
-  $miShow = $menu.Items.Add('Schowaj widget')
-  $miIsl  = $menu.Items.Add('Tryb wyspy')
-  $miSet  = $menu.Items.Add('Ustawienia')
-  $miUpd  = $menu.Items.Add('Sprawdź aktualizacje')
+  $miShow = $menu.Items.Add((Tx 'Schowaj widget' 'Hide widget'))
+  $miIsl  = $menu.Items.Add((Tx 'Tryb wyspy' 'Island mode'))
+  $miSet  = $menu.Items.Add((Tx 'Ustawienia' 'Settings'))
+  $miUpd  = $menu.Items.Add((Tx 'Sprawdź aktualizacje' 'Check for updates'))
   [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
-  $miQuit = $menu.Items.Add('Zamknij Roblox Live')
-  $script:trayItems = @{ show = $miShow; isl = $miIsl }
+  $miQuit = $menu.Items.Add((Tx 'Zamknij Roblox Live' 'Quit Roblox Live'))
+  $script:trayItems = @{ show = $miShow; isl = $miIsl; set = $miSet; upd = $miUpd; quit = $miQuit }
   $menu.add_Opening({
-    $script:trayItems.show.Text = $(if ($script:form.Visible) { 'Schowaj widget' } else { 'Pokaż widget' })
-    $script:trayItems.isl.Text = $(if ($script:isl) { 'Zwykły widget' } else { 'Tryb wyspy' })
+    $script:trayItems.show.Text = $(if ($script:form.Visible) { Tx 'Schowaj widget' 'Hide widget' } else { Tx 'Pokaż widget' 'Show widget' })
+    $script:trayItems.isl.Text = $(if ($script:isl) { Tx 'Zwykły widget' 'Full widget' } else { Tx 'Tryb wyspy' 'Island mode' })
+    $script:trayItems.set.Text = (Tx 'Ustawienia' 'Settings')
+    $script:trayItems.upd.Text = (Tx 'Sprawdź aktualizacje' 'Check for updates')
+    $script:trayItems.quit.Text = (Tx 'Zamknij Roblox Live' 'Quit Roblox Live')
   })
   $miShow.add_Click({ if ($script:form.Visible) { Hide-Widget } else { Show-Widget } })
   $miIsl.add_Click({ Show-Widget; Send-Page 'island' })
@@ -1891,7 +1912,16 @@ function Start-WebView2Window {
     param($s, $e)
     if (-not $e.IsSuccess) { Log ("webview2 init failed: " + $e.InitializationException.Message); $script:wvFailed = $true; $script:form.Close(); return }
     $st = $script:wv.CoreWebView2.Settings
+    # menu pod prawym przyciskiem tylko w polach tekstowych (Wklej, Kopiuj), nigdzie indziej
     $st.AreDefaultContextMenusEnabled = $false
+    try {
+      $script:wv.CoreWebView2.add_ContextMenuRequested({ param($s2, $e2) try { if (-not $e2.ContextMenuTarget.IsEditable) { $e2.Handled = $true } } catch { $e2.Handled = $true } })
+      $st.AreDefaultContextMenusEnabled = $true
+    } catch { Log ('menu w polach tekstowych: ' + $_.Exception.Message) }
+    # przycisk Wklej w ustawieniach czyta schowek; pozwalamy na to tylko naszej stronie
+    try {
+      $script:wv.CoreWebView2.add_PermissionRequested({ param($s2, $e2) try { if ([string]$e2.PermissionKind -eq 'ClipboardRead' -and ([string]$e2.Uri).StartsWith("http://localhost:$port/")) { $e2.State = [Microsoft.Web.WebView2.Core.CoreWebView2PermissionState]::Allow } } catch {} })
+    } catch { Log ('schowek: ' + $_.Exception.Message) }
     $st.IsStatusBarEnabled = $false
     $st.IsZoomControlEnabled = $false
     $st.AreBrowserAcceleratorKeysEnabled = $false

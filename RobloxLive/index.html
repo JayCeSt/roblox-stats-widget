@@ -276,7 +276,7 @@ body.melt .shell{opacity:0;filter:blur(14px) saturate(140%);transform:scale(.86)
 body.island .shell{visibility:hidden}
 body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,body.island .sheet.on header{-webkit-app-region:no-drag;app-region:no-drag}
 .ic,.ie{position:absolute;inset:0;transition:opacity .2s ease,filter .24s ease,transform .34s cubic-bezier(.2,1.2,.35,1)}
-.ic{display:flex;align-items:center;gap:8px;padding:0 14px 0 8px}
+.ic{display:flex;align-items:center;gap:8px;padding:0 14px 0 8px;bottom:auto;height:42px}
 .ie{display:flex;flex-direction:column;gap:9px;padding:14px 16px 12px;opacity:0;filter:blur(8px);transform:scale(.92);transform-origin:50% 0;pointer-events:none}
 #island.x .ic{opacity:0;filter:blur(6px);transform:scale(1.06);pointer-events:none;transition-duration:.12s}
 #island.x .ie{opacity:1;filter:none;transform:none;pointer-events:auto;transition-delay:.07s}
@@ -328,6 +328,11 @@ body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,bod
 .ustate.bad{color:var(--bad)}
 .ulater{border:0;background:none;color:var(--faint);font:500 13px Inter,"Segoe UI",sans-serif;cursor:pointer;padding:6px 10px;border-radius:99px}
 .ulater:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+body.nd .sheet.on .in,body.nd .gate:not(.hidden){-webkit-app-region:no-drag;app-region:no-drag}
+body.nd .sheet.on .in>header{-webkit-app-region:drag;app-region:drag}
+body.nd .sheet.on .in>header .ib{-webkit-app-region:no-drag;app-region:no-drag}
+.sheet input.ok{box-shadow:inset 0 0 0 1px rgba(52,211,153,.55)}
+.inrow{display:flex;gap:6px;align-items:stretch}.inrow input{flex:1;min-width:0}.inrow .btn{flex:none;margin:0}
 .verrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
 .btn.sm2{min-height:30px;padding:5px 12px;font-size:12px}
 /* ---- ustawienia: mniejsze ---- */
@@ -365,12 +370,24 @@ body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,bod
 .ntop{display:block;font-size:11.5px;font-weight:600;color:rgba(255,255,255,.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nbody{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;color:#fff;word-break:break-word}
 .nbody:empty{display:none}
-#isN{position:absolute;inset:0;display:flex;align-items:center;gap:10px;padding:0 16px 0 12px;opacity:0;filter:blur(8px);transform:scale(.94);pointer-events:none;transition:opacity .22s ease,filter .26s ease,transform .36s cubic-bezier(.2,1.2,.35,1)}
+#isN{position:absolute;top:42px;left:0;right:0;bottom:0;display:flex;align-items:center;gap:10px;padding:0 16px 4px 12px;opacity:0;filter:blur(6px);transform:translateY(-14px) scale(.97);transform-origin:50% 0;pointer-events:none;transition:opacity .22s ease,filter .26s ease,transform .36s cubic-bezier(.2,1.2,.35,1)}
 #isN .nico{width:36px;height:36px;font-size:15px}
-#island.nt{border-radius:26px}
+#island.nt{border-radius:24px}
+#isN::before{content:"";position:absolute;top:0;left:14px;right:14px;height:1px;background:rgba(255,255,255,.08)}
+#isN.ring .nico,#toast.ring .nico{animation:ring 1.2s ease-in-out infinite}
+@keyframes ring{0%,100%{box-shadow:0 0 0 0 rgba(35,165,90,.55)}50%{box-shadow:0 0 0 6px rgba(35,165,90,0)}}
+.nico svg{width:55%;height:55%;fill:#fff}
 #island.nt #isN{opacity:1;filter:none;transform:none;pointer-events:auto;transition-delay:.08s}
-#island.nt .ic,#island.nt .ie{opacity:0!important;filter:blur(6px);pointer-events:none!important;transition-delay:0s}
-#island.call #isC,#island.call #isE{display:none}
+#island.nt .ie{opacity:0!important;filter:blur(6px);pointer-events:none!important;transition-delay:0s}
+#island.nt .ic{opacity:1;filter:none;transform:none;pointer-events:auto}
+#island.call #isC{right:auto;width:252px}
+#island.call #isE{right:auto;width:368px}
+#isK{left:252px;right:0;padding:0 14px 0 10px;background:linear-gradient(90deg,rgba(88,101,242,.2),rgba(88,101,242,.05) 70%)}
+#isK::before,#isKE::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:1px;background:rgba(255,255,255,.1)}
+#isKE::before{top:16px;bottom:16px}
+#isK .itxt span{display:none}
+#isKE{left:368px;right:0;padding:14px 16px 12px 14px;justify-content:space-between;background:linear-gradient(90deg,rgba(88,101,242,.16),rgba(88,101,242,.04) 70%)}
+#isKE .kbig{width:44px;height:44px;border-radius:13px}
 #island:not(.call) #isK,#island:not(.call) #isKE{display:none}
 .kdot{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;background:#5865f2;transition:box-shadow .2s}
 .kdot svg,.kbig svg{width:15px;height:15px;fill:#fff}
@@ -396,6 +413,7 @@ body.melt .shell>header,body.island .shell>header,body.melt .sheet.on header,bod
 .panel.nocall{display:none}
 body.editing .panel.nocall{display:flex;opacity:.6}
 body.editing .panel.nocall .dmeta b::after{content:"Pojawi się w trakcie rozmowy";font-weight:500;color:var(--mute)}
+body.en.editing .panel.nocall .dmeta b::after{content:"Shows up during a call"}
 .dstat{font-size:12px;color:var(--mute);margin-top:2px}
 .dstat.bad{color:#ff8f7a}
 .sheet details{margin-top:6px;font-size:12px;color:var(--mute)}
@@ -411,7 +429,7 @@ body.editing .panel.nocall .dmeta b::after{content:"Pojawi się w trakcie rozmow
     <img class="thumb" id="thumb" alt="">
     <div class="ttl"><b id="gname">Roblox Live</b><span id="gcreator">Statystyki gry na żywo</span></div>
     <button class="ib" id="btnRefresh" title="Odśwież" aria-label="Odśwież"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
-    <button class="ib hidden" id="btnIsland" title="Zmień w wyspę w rogu ekranu" aria-label="Zmień widget w wyspę"><svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="6" rx="3"/><path d="M15 4h5v5"/></svg></button>
+    <button class="ib hidden" id="btnIsland" title="Zmień w wyspę u góry ekranu" aria-label="Zmień widget w wyspę"><svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="6" rx="3"/><path d="M15 4h5v5"/></svg></button>
     <button class="ib" id="btnPin" title="Przypnij na wierzchu" aria-label="Przypnij na wierzchu" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/></svg></button>
     <button class="ib" id="btnEditH" title="Edytuj widgety: przenoś, chowaj, zmieniaj rozmiar, dodawaj" aria-label="Edytuj widgety" aria-pressed="false"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><path d="M16.5 13.5v6M13.5 16.5h6"/></svg></button>
     <button class="ib" id="btnSettings" title="Ustawienia" aria-label="Ustawienia"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
@@ -489,7 +507,7 @@ body.editing .panel.nocall .dmeta b::after{content:"Pojawi się w trakcie rozmow
 
   <div class="grp glass">
     <label for="inGame">Gra</label>
-    <input type="text" id="inGame" placeholder="Link do gry albo place id" autocomplete="off" spellcheck="false">
+    <div class="inrow"><input type="text" id="inGame" placeholder="Link do gry albo place id" autocomplete="off" spellcheck="false"><button class="btn sm2" id="btnPaste" type="button">Wklej</button></div>
     <div class="hint">Na przykład https://www.roblox.com/games/123456789/Nazwa-gry</div>
     <div class="chips" id="recent"></div>
   </div>
@@ -503,6 +521,12 @@ body.editing .panel.nocall .dmeta b::after{content:"Pojawi się w trakcie rozmow
       <input type="radio" name="every" id="e300" value="300"><label for="e300">5 min</label>
     </div>
     <button class="btn" id="btnEdit" style="margin-top:4px">Układ widgetów</button>
+    <span class="lbl" style="margin-top:6px">Język</span>
+    <div class="seg" role="radiogroup" aria-label="Język">
+      <input type="radio" name="lang" id="lAuto" value="auto"><label for="lAuto">Auto</label>
+      <input type="radio" name="lang" id="lPl" value="pl"><label for="lPl">Polski</label>
+      <input type="radio" name="lang" id="lEn" value="en"><label for="lEn">English</label>
+    </div>
     <label class="sw" style="margin-top:6px"><span>Uruchamiaj z Windows</span><input type="checkbox" id="inAuto"><span class="tr"></span></label>
     <button class="btn" id="btnShortcut" style="margin-top:4px">Skrót na pulpicie i w menu Start</button>
     <div class="verrow"><span class="hint" id="verLine">Wersja –</span><button class="btn sm2" id="btnUpdCheck">Sprawdź aktualizacje</button></div>
@@ -531,6 +555,8 @@ body.editing .panel.nocall .dmeta b::after{content:"Pojawi się w trakcie rozmow
     <label class="sw" style="margin-top:6px"><span>Ukryj treść wiadomości</span><input type="checkbox" id="inNHide"><span class="tr"></span></label>
     <div class="hint">Widget czyta historię powiadomień Windows na tym komputerze i nic nie wysyła dalej. Działa, gdy powiadomienia aplikacji są włączone w Windows.</div>
     <div class="dstat" id="nStatus"></div>
+    <button class="btn" id="btnDTest" style="margin-top:6px">Pokaż test powiadomień</button>
+    <div class="hint">Pokaże przykładową wiadomość, połączenie przychodzące i rozmowę na wyspie. Działa też bez połączenia z Discordem.</div>
     <span class="lbl" style="margin-top:10px">Rozmowy na Discordzie</span>
     <input type="text" id="inDId" placeholder="Client ID (Application ID)" autocomplete="off" spellcheck="false" inputmode="numeric">
     <input type="password" id="inDSecret" placeholder="Client Secret" autocomplete="off" spellcheck="false" style="margin-top:6px">
@@ -604,16 +630,300 @@ body.editing .panel.nocall .dmeta b::after{content:"Pojawi się w trakcie rozmow
 <script>
 {
 const $ = id => document.getElementById(id);
-const nf = new Intl.NumberFormat('pl-PL');
-const cf = new Intl.NumberFormat('pl-PL', {notation: 'compact', maximumFractionDigits: 1});
+// ---------- język: polski albo angielski ----------
+// Startujemy w języku zapamiętanym z poprzedniego uruchomienia (albo z Windows), a po wczytaniu
+// ustawień, gdy trzeba, przełączamy stronę raz.
+const sysLang = () => /^pl\b/i.test(navigator.language || '') ? 'pl' : 'en';
+let LANG = (() => { const q = new URLSearchParams(location.search).get('lang'); if (q === 'pl' || q === 'en') return q; try { const v = localStorage.getItem('rbxw:lang'); if (v === 'pl' || v === 'en') return v; } catch {} return sysLang(); })();
+let LOC = 'pl-PL', nf, cf;
+function setLocale() {
+  LOC = LANG === 'pl' ? 'pl-PL' : (navigator.language || 'en-US');
+  try { nf = new Intl.NumberFormat(LOC); cf = new Intl.NumberFormat(LOC, {notation: 'compact', maximumFractionDigits: 1}); }
+  catch { LOC = 'en-US'; nf = new Intl.NumberFormat(LOC); cf = new Intl.NumberFormat(LOC, {notation: 'compact', maximumFractionDigits: 1}); }
+}
+setLocale();
+// angielskie wersje napisów; klucz to polski tekst
+const EN = {
+  "Lokalny serwer odpowiedział {0}": "The local server answered {0}",
+  "Błąd analityki": "Analytics error",
+  "Roblox wciąż liczy dane, spróbuję przy następnym odświeżeniu.": "Roblox is still preparing the data. I'll try again on the next refresh.",
+  "Nie znalazłem gry o numerze {0}": "Couldn't find a game with id {0}",
+  "Roblox nie zwrócił danych gry": "Roblox didn't return the game's data",
+  "Odświeżono {0}": "Updated {0}",
+  "Błąd: {0}": "Error: {0}",
+  "widget nie łączy się z programem Roblox Live. Uruchom go ponownie.": "the widget can't reach the Roblox Live app. Start it again.",
+  "Roblox prosi o wolniejsze odświeżanie": "Roblox asks for slower refreshing",
+  "Roblox odpowiedział {0}": "Roblox answered {0}",
+  "{0} graczy": "{0} playing",
+  "Wykres pojawi się po kilku odświeżeniach": "The chart appears after a few refreshes",
+  "od {0}": "since {0}",
+  "−{0} na nie": "−{0} dislikes",
+  "vs wczoraj": "vs yesterday",
+  "brak danych": "no data",
+  "szczyt {0} o {1}": "peak {0} at {1}",
+  "Dane godzinowe z Roblox": "Hourly data from Roblox",
+  "Widget zapisuje graczy od {0}. Z kluczem API wykres wypełni się od razu.": "Recording players since {0}. With an API key the chart fills straight away.",
+  "wczoraj": "yesterday",
+  "Szczyt w 24 h: {0}": "24 h peak: {0}",
+  "dziś": "today",
+  "Dodaj klucz API w ustawieniach, żeby zobaczyć lejki.": "Add an API key in Settings to see funnels.",
+  "(szac.)": "(est.)",
+  "Roblox odrzucił klucz API. Sprawdź, czy ma uprawnienie universe.analytics:read i czy ta gra jest dodana do klucza.": "Roblox rejected the API key. Check that it has universe.analytics:read and that this experience is added to the key.",
+  "Za dużo danych naraz. Wybierz krótszy okres lejka.": "Too much data at once. Pick a shorter funnel period.",
+  "Analityka: {0}": "Analytics: {0}",
+  "Gra nie wysyła jeszcze zdarzeń lejka. Dodaj w kodzie AnalyticsService:LogOnboardingFunnelStepEvent albo LogFunnelStepEvent.": "The game doesn't log funnel events yet. Add AnalyticsService:LogOnboardingFunnelStepEvent or LogFunnelStepEvent to your code.",
+  "Lejek": "Funnel",
+  "Lejek: {0} · {1} dni": "Funnel: {0} · {1} days",
+  "Krok {0}": "Step {0}",
+  "Brak danych lejka w tym okresie.": "No funnel data in this period.",
+  "Brak lejków w grze": "No funnels in this game",
+  "Odtwarzacz multimediów": "Media Player",
+  "Poczta": "Mail",
+  "Szukam muzyki…": "Looking for music…",
+  "Muzyka niedostępna": "Music unavailable",
+  "Windows nie udostępnił sterowania multimediami": "Windows didn't give access to media controls",
+  "Nic teraz nie gra": "Nothing playing",
+  "Włącz muzykę w Spotify, YouTube albo innym odtwarzaczu": "Play something in Spotify, YouTube or another player",
+  "Program Roblox Live nie odpowiada: {0}": "The Roblox Live app isn't responding: {0}",
+  "Pauza": "Pause",
+  "Odtwarzaj": "Play",
+  "Odepnij (nie zawsze na wierzchu)": "Unpin (not always on top)",
+  "Przypnij na wierzchu": "Pin on top",
+  "1 gracz teraz": "1 player now",
+  "{0} graczy teraz": "{0} playing now",
+  "Nic teraz nie gra. Kliknij, żeby otworzyć widget.": "Nothing playing. Click to open the widget.",
+  "Powiadomienie": "Notification",
+  "Nowa wiadomość": "New message",
+  "Rozmowa z {0}": "Call with {0}",
+  "Rozmowa: {0}": "Call: {0}",
+  "Rozmowa": "Call",
+  "Prywatna rozmowa": "Private call",
+  "Kanał głosowy": "Voice channel",
+  "{0} w rozmowie": "{0} in call",
+  "Niepołączony": "Not connected",
+  "Wpisz Client ID i Client Secret.": "Enter the Client ID and Client Secret.",
+  "Czekam na aplikację Discord. Musi być włączona na tym komputerze.": "Waiting for the Discord app. It has to be running on this PC.",
+  "Zatwierdź okienko w aplikacji Discord.": "Approve the prompt in the Discord app.",
+  "Połączony jako {0}": "Connected as {0}",
+  "Połączony": "Connected",
+  "jesteś w rozmowie": "you're in a call",
+  "Coś poszło nie tak.": "Something went wrong.",
+  "Połącz ponownie": "Reconnect",
+  "Połącz z Discordem": "Connect to Discord",
+  "Zapisany (wpisz, żeby zmienić)": "Saved (type to change)",
+  "Nie czytam powiadomień: {0}": "Can't read notifications: {0}",
+  "Client ID to sam numer (Application ID) z Discord Developer Portal.": "The Client ID is just the number (Application ID) from the Discord Developer Portal.",
+  "Wklej też Client Secret.": "Paste the Client Secret too.",
+  "Nie połączyłem: {0}": "Couldn't connect: {0}",
+  "Wersja {0}": "Version {0}",
+  "dostępna {0}": "{0} available",
+  "aktualna": "up to date",
+  "Masz wersję {0}. Ustawienia i historia zostaną.": "You have version {0}. Your settings and history are kept.",
+  "Pobieram nową wersję z GitHuba…": "Downloading the new version from GitHub…",
+  "Nie udało się zacząć: {0}": "Couldn't start: {0}",
+  "Instaluję i uruchamiam widget ponownie…": "Installing and restarting the widget…",
+  "Coś poszło nie tak": "Something went wrong",
+  "Aktualizacja się przerwała": "The update stopped",
+  "SPRÓBUJ PONOWNIE": "TRY AGAIN",
+  "Obecna wersja działa dalej.": "The current version keeps running.",
+  "masz najnowszą": "you have the latest",
+  "Nie sprawdziłem: program Roblox Live nie odpowiada": "Couldn't check: the Roblox Live app isn't responding",
+  "Schowaj": "Hide",
+  "Schowaj widget": "Hide widget",
+  "Zmień rozmiar": "Change size",
+  "Nie rozpoznaję linku. Wklej link w stylu roblox.com/games/123456… albo sam numer.": "I don't recognise that link. Paste a link like roblox.com/games/123456… or just the number.",
+  "Nie zapisałem ustawień: {0}": "Couldn't save settings: {0}",
+  "Wybierz swoją grę": "Pick your game",
+  "Wklej link do gry z roblox.com (albo sam numer place id). Widget od razu pokaże, ilu graczy gra teraz.": "Paste a link to your game from roblox.com (or just its place id). The widget shows how many people are playing right away.",
+  "Wklej link do gry": "Paste game link",
+  "Nie wybrano gry": "No game selected",
+  "Wczytuję…": "Loading…",
+  "co {0}": "every {0}",
+  "Skróty dodane": "Shortcuts added",
+  "Nie dodałem skrótów: {0}": "Couldn't add shortcuts: {0}",
+  "Uruchom przez Roblox Live.cmd": "Start it with Roblox Live.cmd",
+  "Ten plik działa razem z małym programem z paczki. Kliknij dwa razy Roblox Live.cmd w rozpakowanym folderze.": "This file works together with the small app in the package. Double-click Roblox Live.cmd in the unzipped folder.",
+  "Statystyki gry na żywo": "Live game stats",
+  "Odśwież": "Refresh",
+  "Zmień w wyspę u góry ekranu": "Turn into an island at the top of the screen",
+  "Zmień widget w wyspę": "Turn the widget into an island",
+  "Edytuj widgety: przenoś, chowaj, zmieniaj rozmiar, dodawaj": "Edit widgets: move, hide, resize, add",
+  "Edytuj widgety": "Edit widgets",
+  "Ustawienia": "Settings",
+  "Schowaj (ikona zostaje przy zegarze)": "Hide (the icon stays by the clock)",
+  "Zamknij": "Close",
+  "Zamknij widget": "Close widget",
+  "Połącz widget z Roblox": "Connect the widget to Roblox",
+  "Zezwól i połącz": "Allow and connect",
+  "Grają teraz": "Playing now",
+  "przykładowe dane": "sample data",
+  "Szczyt w 24 h: –": "24 h peak: –",
+  "Liczba graczy w czasie": "Players over time",
+  "Wizyty": "Visits",
+  "Ulubione": "Favorites",
+  "Polubienia": "Likes",
+  "Na serwer": "Per server",
+  "Gracze w ostatnich 24 h": "Players in the last 24 h",
+  "Najwięcej graczy w każdej godzinie z ostatnich 24 godzin": "Peak players in each hour of the last 24 hours",
+  "Muzyka": "Music",
+  "Włącz muzykę w Spotify albo w przeglądarce": "Play something in Spotify or your browser",
+  "Poprzedni": "Previous",
+  "Poprzedni utwór": "Previous track",
+  "Odtwarzaj lub pauza": "Play or pause",
+  "Następny": "Next",
+  "Następny utwór": "Next track",
+  "Rozmowa na Discordzie": "Discord call",
+  "Gracze dziennie": "Daily players",
+  "Potrzebny klucz API": "API key needed",
+  "Retencja D1": "D1 retention",
+  "Śr. sesja": "Avg. session",
+  "Wszystkie widgety są schowane. Otwórz ustawienia i wybierz „Edytuj widgety”, żeby je dodać.": "All widgets are hidden. Open Settings and choose “Widget layout” to add them.",
+  "Kliknij, żeby odświeżyć": "Click to refresh",
+  "Jeszcze nie odświeżono": "Not refreshed yet",
+  "Widgety": "Widgets",
+  "Domyślny": "Default",
+  "Gotowe": "Done",
+  "Zamknij listę widgetów": "Close the widget list",
+  "Włącz te, które chcesz widzieć. Kolejność i rozmiar zmienisz, przytrzymując panel.": "Turn on the ones you want. Press and hold a panel to change its order and size.",
+  "Zamknij ustawienia": "Close settings",
+  "Gra": "Game",
+  "Link do gry albo place id": "Game link or place id",
+  "Na przykład https://www.roblox.com/games/123456789/Nazwa-gry": "For example https://www.roblox.com/games/123456789/Game-Name",
+  "Odświeżanie": "Refresh every",
+  "Układ widgetów": "Widget layout",
+  "Uruchamiaj z Windows": "Start with Windows",
+  "Skrót na pulpicie i w menu Start": "Desktop and Start menu shortcut",
+  "Wersja –": "Version –",
+  "Sprawdź aktualizacje": "Check for updates",
+  "Klucz API Open Cloud": "Open Cloud API key",
+  "Opcjonalnie, do analityki i lejków": "Optional, for analytics and funnels",
+  "Opcjonalny. Najlepiej klucz tylko do odczytu analityki jednej gry (universe.analytics:read). Zapisuję go zaszyfrowanego przez Windows i wysyłam tylko do Roblox.": "Optional. Best as a read-only analytics key for one experience (universe.analytics:read). It's stored encrypted by Windows and sent only to Roblox.",
+  "Najpierw zapisz klucz": "Save the key first",
+  "Okres lejka": "Funnel period",
+  "7 dni": "7 days",
+  "30 dni": "30 days",
+  "Powiadomienia na widgecie": "Notifications on the widget",
+  "Powiadomienia": "Notifications",
+  "Wyłączone": "Off",
+  "Tylko Discord": "Discord only",
+  "Wszystkie": "All",
+  "Ukryj treść wiadomości": "Hide message text",
+  "Widget czyta historię powiadomień Windows na tym komputerze i nic nie wysyła dalej. Działa, gdy powiadomienia aplikacji są włączone w Windows.": "The widget reads the Windows notification history on this PC and sends nothing anywhere. The app's notifications must be on in Windows.",
+  "Rozmowy na Discordzie": "Discord calls",
+  "Rozłącz": "Disconnect",
+  "Jak to ustawić (około 2 minuty)": "How to set it up (about 2 minutes)",
+  "Wejdź na": "Open",
+  "i kliknij New Application. Nazwa dowolna, np. Roblox Live.": "and click New Application. Any name works, for example Roblox Live.",
+  "Na stronie General Information skopiuj Application ID i wklej wyżej jako Client ID.": "On General Information, copy the Application ID and paste it above as the Client ID.",
+  "Wejdź w OAuth2, kliknij Reset Secret i skopiuj Client Secret.": "Open OAuth2, click Reset Secret and copy the Client Secret.",
+  "W OAuth2 → Redirects dodaj": "Under OAuth2 → Redirects, add",
+  "i zapisz zmiany.": "and save the changes.",
+  "Jeśli Discord odmówi dostępu, w App Testers dodaj swoje konto i zaakceptuj zaproszenie.": "If Discord refuses access, add your own account under App Testers and accept the invite.",
+  "Kliknij Połącz z Discordem i zatwierdź okienko w aplikacji Discord.": "Click Connect to Discord and approve the prompt in the Discord app.",
+  "To Twoja własna aplikacja Discorda, więc dostęp masz tylko Ty. Widget pokazuje kanał, osoby i czas rozmowy. Nie odbiera ani nie rozłącza połączeń, bo Discord na to nie pozwala.": "It's your own Discord application, so only you have access. The widget shows the channel, the people and how long the call has lasted. It can't answer or end calls, because Discord doesn't allow that.",
+  "Anuluj": "Cancel",
+  "Zapisz": "Save",
+  "Nowa wersja": "New version",
+  "Później": "Later",
+  "Wyspa z muzyką": "Music island",
+  "Otwórz cały widget": "Open the full widget",
+  "Gracze teraz": "Players now",
+  "Duża liczba z wykresem": "Big number with a chart",
+  "Ze zmianą z 24 h": "With the 24 h change",
+  "Procent łapek w górę": "Percentage of likes",
+  "Graczy na serwer": "Players per server",
+  "Limit z ustawień gry": "Limit from the game's settings",
+  "Wykres godzinowy": "Hourly chart",
+  "Co gra w Windows, z przyciskami": "What's playing in Windows, with buttons",
+  "Kanał, osoby i czas rozmowy, widać tylko w trakcie": "Channel, people and call time, shown only during a call",
+  "Wymaga klucza API": "Needs an API key",
+  "Robux dziennie": "Daily Robux",
+  "Średnia sesja": "Average session",
+  "Kroki z AnalyticsService, wymaga klucza API": "Steps from AnalyticsService, needs an API key",
+  "Mały": "Small",
+  "Średni": "Medium",
+  "Duży": "Large",
+  "Język": "Language",
+  "Zły adres": "Bad address",
+  "Ten adres nie jest dozwolony": "This address is not allowed",
+  "Brak połączenia z Roblox": "No connection to Roblox",
+  "Nie sprawdziłem aktualizacji: brak połączenia z GitHubem": "Could not check for updates: no connection to GitHub",
+  "Pobrany plik jest za mały": "The downloaded file is too small",
+  "Pobrany plik się nie zgadza (GitHub mógł jeszcze nie odświeżyć). Spróbuj za kilka minut.": "The downloaded file does not match (GitHub may not have refreshed yet). Try again in a few minutes.",
+  "Ta funkcja nie uruchomiła się na tym komputerze.": "This feature did not start on this PC.",
+  "Ta funkcja nie uruchomiła się na tym komputerze (szczegóły w log.txt).": "This feature did not start on this PC (details in log.txt).",
+  "Windows nie udostępnił sterowania multimediami: ": "Windows did not give access to media controls: ",
+  "Nie pobrałem aktualizacji: ": "Could not download the update: ",
+  "Logowanie do Discorda nie wyszło: ": "Signing in to Discord failed: ",
+  "Discord nie zna tego Client ID. Sprawdź, czy jest skopiowany w całości.": "Discord doesn't recognise this Client ID. Check that you copied all of it.",
+  "Połączenie odrzucone w Discordzie.": "The connection was declined in Discord.",
+  "Discord nie dał dostępu do rozmów. Dodaj siebie jako testera aplikacji (App Testers) i spróbuj ponownie.": "Discord didn't give access to calls. Add yourself under App Testers and try again.",
+  "Discord zamknął połączenie.": "Discord closed the connection.",
+  "Discord nie przyjął Client Secret. Skopiuj go jeszcze raz (Reset Secret).": "Discord didn't accept the Client Secret. Copy it again (Reset Secret).",
+  "Dodaj w Discord Developer Portal przekierowanie http://localhost (OAuth2 → Redirects).": "Add the redirect http://localhost in the Discord Developer Portal (OAuth2 → Redirects).",
+  "brak pliku historii powiadomień": "the notification history file is missing",
+  "nie mogę otworzyć historii powiadomień": "can't open the notification history",
+  "Pokaż test powiadomień": "Show a test notification",
+  "Pokaże przykładową wiadomość, połączenie przychodzące i rozmowę na wyspie. Działa też bez połączenia z Discordem.": "Shows a sample message, an incoming call and a call on the island. Works without connecting Discord too.",
+  "wyciszony": "muted",
+  "Połączenie przychodzące": "Incoming call",
+  "Ktoś dzwoni": "Someone is calling",
+  "Wbijasz dziś na serwer?": "Jumping on the server today?",
+  "{0} dzwoni": "{0} is calling",
+  "Ogólny": "General",
+  "Ty": "You",
+  "Wklej": "Paste",
+  "W schowku nie ma linku do gry.": "The clipboard has no game link.",
+  "Nie mam dostępu do schowka. Kliknij pole i naciśnij Ctrl+V.": "I can't read the clipboard. Click the field and press Ctrl+V.",
+  "To link z przycisku Udostępnij, bez numeru gry. Otwórz grę w przeglądarce i skopiuj adres z paska (roblox.com/games/…).": "That's a Share link without the game number. Open the game in your browser and copy the address bar (roblox.com/games/…).",
+  "Gra nr {0}": "Game {0}",
+  "1 gracz": "1 player",
+};
+const EN_PREFIX = ["Windows nie udostępnił sterowania multimediami: ", "Nie pobrałem aktualizacji: ", "Logowanie do Discorda nie wyszło: "];
+// T('Polski tekst {0}', x): tekst w bieżącym języku; klucz to polski oryginał
+function T(pl, ...a) {
+  let t = LANG === 'en' && EN[pl] != null ? EN[pl] : pl;
+  return a.length ? t.replace(/\{(\d)\}/g, (m, i) => a[i] == null ? '' : a[i]) : t;
+}
+// komunikaty z programu (PowerShell) bywają po polsku; tłumaczymy te znane
+function TE(msg) {
+  msg = String(msg || '');
+  if (LANG !== 'en') return msg;
+  if (EN[msg] != null) return EN[msg];
+  for (const k of EN_PREFIX) if (msg.startsWith(k)) return EN[k] + msg.slice(k.length);
+  return msg;
+}
+const plPeople = n => n === 1 ? '1 osoba' : n + ' ' + (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'osoby' : 'osób');
+const nPeople = n => LANG === 'en' ? (n === 1 ? '1 person' : n + ' people') : plPeople(n);
+function translateDom(root) {
+  if (LANG === 'pl') return;
+  document.documentElement.lang = 'en';
+  document.body.classList.add('en');
+  const w = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT, {acceptNode: n => n.parentElement && /^(SCRIPT|STYLE)$/.test(n.parentElement.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  const nodes = []; while (w.nextNode()) nodes.push(w.currentNode);
+  for (const n of nodes) {
+    const k = n.nodeValue.replace(/\s+/g, ' ').trim();
+    if (k && EN[k] != null) n.nodeValue = n.nodeValue.replace(/\S[\s\S]*\S|\S/, EN[k]);
+  }
+  for (const el of (root || document.body).querySelectorAll('[title],[aria-label],[placeholder]'))
+    for (const at of ['title', 'aria-label', 'placeholder']) { const v = el.getAttribute(at); if (v && EN[v] != null) el.setAttribute(at, EN[v]); }
+  document.title = 'Roblox Live';
+}
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
-const DEF = {placeId: '', every: 60, apiKey: '', funnel: '', days: 7, onTop: false, music: true, games: [], layout: null, island: false, notif: 'off', notifHide: false, discordOn: false};
+const DEF = {placeId: '', every: 60, apiKey: '', funnel: '', days: 7, onTop: false, music: true, games: [], layout: null, island: false, notif: 'off', notifHide: false, discordOn: false, lang: 'auto'};
 let cfg = {...DEF}, universe = null, game = null, timer = null, anaTimer = null, busy = false;
 
 function parsePlace(s) {
-  s = String(s || '').trim();
-  const m = s.match(/games\/(\d+)/) || s.match(/placeId=(\d+)/i) || s.match(/^(\d{4,})$/);
+  s = String(s || '').replace(/[\u200b-\u200d\ufeff]/g, '').trim();
+  const m = s.match(/games\/(?:start\?placeId=)?(\d+)/i) || s.match(/placeId=(\d+)/i) || s.match(/^#?(\d{4,})$/);
   return m ? m[1] : null;
+}
+const isShareLink = s => /roblox\.com\/share|ro\.blox\.com|share\?code=/i.test(String(s || ''));
+// wklejanie: przycisk Wklej czyta schowek; pod polem od razu widać, czy link jest dobry
+function gameHint() {
+  const v = $('inGame').value, pid = parsePlace(v);
+  $('setErr').textContent = !v.trim() || pid ? '' : isShareLink(v) ? T('To link z przycisku Udostępnij, bez numeru gry. Otwórz grę w przeglądarce i skopiuj adres z paska (roblox.com/games/…).') : '';
+  $('inGame').classList.toggle('ok', !!pid);
 }
 function segGet(n) { const r = document.querySelector('input[name="' + n + '"]:checked'); return r ? r.value : ''; }
 function segSet(n, v) { const r = document.querySelector('input[name="' + n + '"][value="' + v + '"]') || document.querySelector('input[name="' + n + '"]'); if (r) r.checked = true; }
@@ -624,7 +934,7 @@ function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch
 async function api(path, body) {
   const r = await fetch(path, {method: body === undefined ? 'GET' : 'POST', headers: {'X-Token': TOKEN, 'Content-Type': 'application/json'}, body: body === undefined ? undefined : JSON.stringify(body)});
   let j = null; try { j = await r.json(); } catch {}
-  if (!r.ok) throw new Error((j && j.error) || ('Lokalny serwer odpowiedział ' + r.status));
+  if (!r.ok) throw new Error((j && j.error) || (T('Lokalny serwer odpowiedział {0}', r.status)));
   return j;
 }
 // bledy strony trafiaja do log.txt, zeby dalo sie je znalezc bez narzedzi programisty
@@ -648,8 +958,8 @@ async function cloud(path, body) {
     await new Promise(r => setTimeout(r, 1500));
     j = await getJSON('https://apis.roblox.com/analytics-query-api/' + j.path, {auth: true});
   }
-  if (j.error) { const e = new Error(j.error.message || 'Błąd analityki'); e.code = j.error.code; throw e; }
-  if (!j.done) throw new Error('Roblox wciąż liczy dane, spróbuję przy następnym odświeżeniu.');
+  if (j.error) { const e = new Error(j.error.message || T('Błąd analityki')); e.code = j.error.code; throw e; }
+  if (!j.done) throw new Error(T('Roblox wciąż liczy dane, spróbuję przy następnym odświeżeniu.'));
   return j.response || {};
 }
 async function loadCfg() { try { cfg = {...DEF, ...(await api('/config'))}; } catch { cfg = {...DEF}; } }
@@ -664,7 +974,7 @@ async function refresh() {
     if (!universe) {
       const u = await getJSON('https://apis.roblox.com/universes/v1/places/' + cfg.placeId + '/universe');
       universe = u.universeId;
-      if (!universe) throw new Error('Nie znalazłem gry o numerze ' + cfg.placeId);
+      if (!universe) throw new Error(T('Nie znalazłem gry o numerze {0}', cfg.placeId));
       loadThumb();
       await loadHist();
     }
@@ -673,25 +983,25 @@ async function refresh() {
       getJSON('https://games.roblox.com/v1/games/votes?universeIds=' + universe).catch(() => null)
     ]);
     game = g.data && g.data[0];
-    if (!game) throw new Error('Roblox nie zwrócił danych gry');
+    if (!game) throw new Error(T('Roblox nie zwrócił danych gry'));
     const vote = v && v.data && v.data[0];
     render(game, vote);
     record(game, vote);
     drawSpark(hist);
     showChanges();
     drawHourly();
-    $('upd').textContent = 'Odświeżono ' + new Date().toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+    $('upd').textContent = T('Odświeżono {0}', new Date().toLocaleTimeString(LOC, {hour: '2-digit', minute: '2-digit', second: '2-digit'}));
   } catch (e) {
-    $('upd').textContent = 'Błąd: ' + niceErr(e);
+    $('upd').textContent = T('Błąd: {0}', niceErr(e));
   } finally {
     busy = false; $('btnRefresh').classList.remove('spin');
   }
 }
 function niceErr(e) {
-  if (e instanceof TypeError) return 'widget nie łączy się z programem Roblox Live. Uruchom go ponownie.';
-  if (e.status === 429) return 'Roblox prosi o wolniejsze odświeżanie';
-  if (e.status) return 'Roblox odpowiedział ' + e.status;
-  return (e.message || String(e)).slice(0, 140);
+  if (e instanceof TypeError) return T('widget nie łączy się z programem Roblox Live. Uruchom go ponownie.');
+  if (e.status === 429) return T('Roblox prosi o wolniejsze odświeżanie');
+  if (e.status) return T('Roblox odpowiedział {0}', e.status);
+  return TE(e.message || String(e)).slice(0, 140);
 }
 function render(g, vote) {
   const name = String(g.name || '').replace(/^\s*\[[^\]]*\]\s*/, '') || g.name;
@@ -706,7 +1016,7 @@ function render(g, vote) {
     $('likes').textContent = t ? Math.round(up / t * 100) + '%' : '–';
     $('votes').textContent = nf.format(up) + ' / ' + nf.format(dn);
   }
-  document.title = 'Roblox Live · ' + nf.format(g.playing || 0) + ' graczy';
+  document.title = 'Roblox Live · ' + T('{0} graczy', nf.format(g.playing || 0));
   renderIsland();
   const rec = cfg.games.find(x => x.placeId === cfg.placeId);
   if (rec && rec.name !== name) { rec.name = name; saveCfg().catch(() => {}); }
@@ -714,7 +1024,7 @@ function render(g, vote) {
 function drawSpark(h) {
   const svg = $('spark'), w = svg.clientWidth || 300, ht = Math.max(40, svg.clientHeight || 62);
   const pts = h.filter(p => Date.now() - p[0] < 6 * 3600e3);
-  if (pts.length < 2) { svg.innerHTML = '<text x="0" y="' + Math.min(36, ht - 6) + '" fill="rgba(235,238,245,.5)" font-size="12.5" font-family="Inter, Segoe UI, sans-serif">Wykres pojawi się po kilku odświeżeniach</text>'; return; }
+  if (pts.length < 2) { svg.innerHTML = '<text x="0" y="' + Math.min(36, ht - 6) + '" fill="rgba(235,238,245,.5)" font-size="12.5" font-family="Inter, Segoe UI, sans-serif">' + T('Wykres pojawi się po kilku odświeżeniach') + '</text>'; return; }
   const t0 = pts[0][0], t1 = pts[pts.length - 1][0] || t0 + 1;
   const max = Math.max(1, ...pts.map(p => p[1]));
   const xy = pts.map(p => [((p[0] - t0) / Math.max(1, t1 - t0)) * w, ht - 6 - (p[1] / max) * (ht - 14)]);
@@ -747,8 +1057,8 @@ function record(g, vote) {
   const cut = Date.now() - 26 * H; while (hist.length && hist[0][0] < cut) hist.shift();
   api('/history', {u: universe, rows: [row]}).catch(() => {});
 }
-const hm = t => new Date(t).toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'});
-function sinceLabel(t) { return Date.now() - t > 20 * H ? '24 h' : 'od ' + hm(t); }
+const hm = t => new Date(t).toLocaleTimeString(LOC, {hour: '2-digit', minute: '2-digit'});
+function sinceLabel(t) { return Date.now() - t > 20 * H ? '24 h' : T('od {0}', hm(t)); }
 // punkt odniesienia dla licznika: stan sprzed 24 h, a jak go nie ma, najstarszy zapis z ostatnich 24 h
 function baseFor(i) {
   const target = Date.now() - 24 * H, now = hist[hist.length - 1];
@@ -773,12 +1083,12 @@ function showChanges() {
   if (b && now[4] != null) {
     const up = now[4] - b[4], dn = now[5] - (b[5] || 0);
     chg($('likesC'), up, sinceLabel(b[0]));
-    if (dn > 0) $('likesC').textContent += '  ' + '−' + nf.format(dn) + ' na nie';
+    if (dn > 0) $('likesC').textContent += '  ' + T('−{0} na nie', nf.format(dn));
   } else chg($('likesC'), null);
   // gracze teraz vs wczoraj o tej porze (do 45 min różnicy)
   const target = Date.now() - 24 * H; let y = null;
   for (const r of hist) { if (Math.abs(r[0] - target) <= 45 * 60e3 && (!y || Math.abs(r[0] - target) < Math.abs(y[0] - target))) y = r; }
-  chg($('playingC'), y ? now[1] - y[1] : null, y ? 'vs wczoraj' : '');
+  chg($('playingC'), y ? now[1] - y[1] : null, y ? T('vs wczoraj') : '');
 }
 
 async function cloudPeak() {
@@ -806,21 +1116,21 @@ function drawHourly() {
   let out = '';
   let peak = -1, peakK = -1;
   vals.forEach((v, k) => {
-    const x = k * (bw + gap) + gap / 2, hour = new Date(h0 + k * H).toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'});
-    if (v == null) { out += '<rect x="' + x.toFixed(1) + '" y="' + (base - 2) + '" width="' + bw.toFixed(1) + '" height="2" rx="1" fill="rgba(255,255,255,.14)"><title>' + hour + ' · brak danych</title></rect>'; }
+    const x = k * (bw + gap) + gap / 2, hour = new Date(h0 + k * H).toLocaleTimeString(LOC, {hour: '2-digit', minute: '2-digit'});
+    if (v == null) { out += '<rect x="' + x.toFixed(1) + '" y="' + (base - 2) + '" width="' + bw.toFixed(1) + '" height="2" rx="1" fill="rgba(255,255,255,.14)"><title>' + hour + ' · ' + T('brak danych') + '</title></rect>'; }
     else {
       const bh = Math.max(3, v / max * (base - 6));
       if (v > peak) { peak = v; peakK = k; }
-      out += '<rect x="' + x.toFixed(1) + '" y="' + (base - bh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="' + Math.min(3, bw / 2).toFixed(1) + '" fill="' + (k === n - 1 ? '#ff7a59' : 'rgba(255,255,255,.42)') + '"><title>' + hour + ' · ' + nf.format(v) + (v === 1 ? ' gracz' : ' graczy') + '</title></rect>';
+      out += '<rect x="' + x.toFixed(1) + '" y="' + (base - bh).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" rx="' + Math.min(3, bw / 2).toFixed(1) + '" fill="' + (k === n - 1 ? '#ff7a59' : 'rgba(255,255,255,.42)') + '"><title>' + hour + ' · ' + (v === 1 ? T('1 gracz') : T('{0} graczy', nf.format(v))) + '</title></rect>';
     }
     if (k % 6 === 0 || k === n - 1) out += '<text x="' + (k === n - 1 ? w : x).toFixed(1) + '" y="' + (ht - 3) + '" text-anchor="' + (k === n - 1 ? 'end' : 'start') + '" fill="rgba(235,238,245,.45)" font-size="10.5" font-family="Inter, Segoe UI, sans-serif">' + (k === n - 1 ? 'teraz' : hour) + '</text>';
   });
   svg.setAttribute('viewBox', '0 0 ' + w + ' ' + ht);
   svg.innerHTML = out;
   const first = hist.length ? hist[0][0] : Date.now();
-  $('hrNote').textContent = peak >= 0 ? 'szczyt ' + nf.format(peak) + ' o ' + new Date(h0 + peakK * H).toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'}) : '';
-  $('hrSrc').textContent = fromCloud ? 'Dane godzinowe z Roblox' : (Date.now() - first < 23 * H ? 'Widget zapisuje graczy od ' + (Date.now() - first > 20 * H ? 'wczoraj ' : '') + hm(first) + '. Z kluczem API wykres wypełni się od razu.' : '');
-  $('peak').textContent = 'Szczyt w 24 h: ' + nf.format(Math.max(0, peak));
+  $('hrNote').textContent = peak >= 0 ? T('szczyt {0} o {1}', nf.format(peak), new Date(h0 + peakK * H).toLocaleTimeString(LOC, {hour: '2-digit', minute: '2-digit'})) : '';
+  $('hrSrc').textContent = fromCloud ? T('Dane godzinowe z Roblox') : (Date.now() - first < 23 * H ? T('Widget zapisuje graczy od {0}. Z kluczem API wykres wypełni się od razu.', (Date.now() - first > 20 * H ? T('wczoraj') + ' ' : '') + hm(first)) : '');
+  $('peak').textContent = T('Szczyt w 24 h: {0}', nf.format(Math.max(0, peak)));
   cloudPeak();
 }
 
@@ -852,7 +1162,7 @@ function series(resp) { const v = resp.values && resp.values[0]; return (v && v.
 function dayLabel(t) {
   const d = new Date(t), today = new Date(); today.setUTCHours(0, 0, 0, 0);
   const diff = Math.round((today - new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()))) / 864e5);
-  return diff === 0 ? 'dziś' : diff === 1 ? 'wczoraj' : d.toLocaleDateString('pl-PL', {day: 'numeric', month: 'short'});
+  return diff === 0 ? T('dziś') : diff === 1 ? T('wczoraj') : d.toLocaleDateString(LOC, {day: 'numeric', month: 'short'});
 }
 function bars(el, pts) {
   const max = Math.max(1, ...pts.map(p => p.value));
@@ -870,7 +1180,7 @@ async function analytics() {
   $('anaErr').classList.add('hidden');
   if (!cfg.apiKey) {
     for (const id of ['dau', 'rev', 'd1', 'sess']) $(id).textContent = '–';
-    $('fun').innerHTML = '<div class="note">Dodaj klucz API w ustawieniach, żeby zobaczyć lejki.</div>';
+    $('fun').innerHTML = '<div class="note">' + T('Dodaj klucz API w ustawieniach, żeby zobaczyć lejki.') + '</div>';
     return;
   }
   if (!universe || !ANA.some(isOn)) return;
@@ -879,8 +1189,8 @@ async function analytics() {
     try {
       const pts = await metric(name, days);
       const last = pts[pts.length - 1];
-      $(id).textContent = last ? fmt(last.value) : 'brak danych';
-      if (last) $(id + 'L').textContent = label + ' · ' + dayLabel(last.time) + (last.status === 'Projected' ? ' (szac.)' : '');
+      $(id).textContent = last ? fmt(last.value) : T('brak danych');
+      if (last) $(id + 'L').textContent = T(label) + ' · ' + dayLabel(last.time) + (last.status === 'Projected' ? ' ' + T('(szac.)') : '');
       if (barsId) bars($(barsId), pts);
     } catch (e) { $(id).textContent = '–'; throw e; }
   };
@@ -897,23 +1207,23 @@ async function analytics() {
 }
 function showAnaErr(e) {
   const el = $('anaErr'); el.classList.remove('hidden');
-  if (e.status === 401 || e.status === 403) el.textContent = 'Roblox odrzucił klucz API. Sprawdź, czy ma uprawnienie universe.analytics:read i czy ta gra jest dodana do klucza.';
-  else if (e.status === 429) el.textContent = 'Za dużo danych naraz. Wybierz krótszy okres lejka.';
-  else el.textContent = 'Analityka: ' + niceErr(e);
+  if (e.status === 401 || e.status === 403) el.textContent = T('Roblox odrzucił klucz API. Sprawdź, czy ma uprawnienie universe.analytics:read i czy ta gra jest dodana do klucza.');
+  else if (e.status === 429) el.textContent = T('Za dużo danych naraz. Wybierz krótszy okres lejka.');
+  else el.textContent = T('Analityka: {0}', niceErr(e));
 }
 async function funnel() {
   const box = $('fun');
   const names = [...new Set(collectValues(await cloud('dimension-values', {metric: 'FunnelUserTotalCount', dimensions: ['FunnelName'], startTime: isoDay(-30), endTime: isoDay(1)})))];
   fillFunnelSelect(names);
-  if (!names.length) { box.innerHTML = '<div class="note">Gra nie wysyła jeszcze zdarzeń lejka. Dodaj w kodzie AnalyticsService:LogOnboardingFunnelStepEvent albo LogFunnelStepEvent.</div>'; $('funTitle').textContent = 'Lejek'; return; }
+  if (!names.length) { box.innerHTML = '<div class="note">' + T('Gra nie wysyła jeszcze zdarzeń lejka. Dodaj w kodzie AnalyticsService:LogOnboardingFunnelStepEvent albo LogFunnelStepEvent.') + '</div>'; $('funTitle').textContent = T('Lejek'); return; }
   const name = names.includes(cfg.funnel) ? cfg.funnel : names[0];
-  $('funTitle').textContent = 'Lejek: ' + name + ' · ' + cfg.days + ' dni';
+  $('funTitle').textContent = T('Lejek: {0} · {1} dni', name, cfg.days);
   const r = await cloud('metrics', {metric: 'FunnelUserTotalCount', granularity: 'None', startTime: isoDay(-cfg.days), endTime: isoDay(1), breakdown: ['FunnelStep'], filter: [{dimension: 'FunnelName', values: [name], operation: 'In'}]});
   const steps = (r.values || []).map(s => {
     const b = (s.breakdowns || [])[0] || {}, p = (s.dataPoints || [])[0] || {};
-    return {n: Number(b.value), label: b.displayValue || ('Krok ' + b.value), v: p.value || 0};
+    return {n: Number(b.value), label: b.displayValue || T('Krok {0}', b.value), v: p.value || 0};
   }).filter(s => !isNaN(s.n)).sort((a, b) => a.n - b.n);
-  if (!steps.length) { box.innerHTML = '<div class="note">Brak danych lejka w tym okresie.</div>'; return; }
+  if (!steps.length) { box.innerHTML = '<div class="note">' + T('Brak danych lejka w tym okresie.') + '</div>'; return; }
   const first = steps[0].v || 1;
   box.innerHTML = '';
   steps.forEach((s, i) => {
@@ -928,7 +1238,7 @@ async function funnel() {
 }
 function fillFunnelSelect(names) {
   const sel = $('inFunnel'); sel.innerHTML = '';
-  if (!names.length) { sel.add(new Option('Brak lejków w grze', '')); return; }
+  if (!names.length) { sel.add(new Option(T('Brak lejków w grze'), '')); return; }
   for (const n of names) sel.add(new Option(n, n, false, n === cfg.funnel));
 }
 
@@ -943,7 +1253,7 @@ function appName(id) {
   if (s.includes('firefox')) return 'Firefox';
   if (s.includes('opera')) return 'Opera';
   if (s.includes('brave')) return 'Brave';
-  if (s.includes('zunemusic') || s.includes('media.player')) return 'Odtwarzacz multimediów';
+  if (s.includes('zunemusic') || s.includes('media.player')) return T('Odtwarzacz multimediów');
   if (s.includes('applemusic')) return 'Apple Music';
   if (s.includes('vlc')) return 'VLC';
   if (s.includes('discord')) return 'Discord';
@@ -956,7 +1266,7 @@ function appName(id) {
   if (s.includes('steam')) return 'Steam';
   if (s.includes('signal')) return 'Signal';
   if (s.includes('instagram')) return 'Instagram';
-  if (s.includes('windowscommunicationsapps')) return 'Poczta';
+  if (s.includes('windowscommunicationsapps')) return T('Poczta');
   const t = String(id || '').split('!')[0].replace(/\.exe$/i, '').split(/[._]/)[0];
   return t || '';
 }
@@ -978,7 +1288,7 @@ function nextPoll(ms) {
 function setupMusic() {
   clearTimeout(mTimer); clearTimeout(mTick); mTimer = mTick = null; mFail = 0;
   if (!musicWanted()) { renderIsland(); return; }
-  if (!mState) musicIdle('Szukam muzyki…', '');
+  if (!mState) musicIdle(T('Szukam muzyki…'), '');
   pollMusic();
 }
 // kafelek zostaje widoczny: pokazuje co gra, "nic nie gra" albo powód, dla którego muzyka nie działa
@@ -998,8 +1308,8 @@ async function pollMusic() {
   try {
     const m = await api('/media' + (mArtKey != null ? '?have=' + encodeURIComponent(mArtKey) : ''));
     mFail = 0;
-    if (!m || !m.ok) { musicIdle('Muzyka niedostępna', m && m.error ? String(m.error).slice(0, 160) : 'Windows nie udostępnił sterowania multimediami'); return; }
-    if (!m.has || !(m.title || m.artist)) { musicIdle('Nic teraz nie gra', 'Włącz muzykę w Spotify, YouTube albo innym odtwarzaczu'); return; }
+    if (!m || !m.ok) { musicIdle(T('Muzyka niedostępna'), m && m.error ? TE(m.error).slice(0, 160) : T('Windows nie udostępnił sterowania multimediami')); return; }
+    if (!m.has || !(m.title || m.artist)) { musicIdle(T('Nic teraz nie gra'), T('Włącz muzykę w Spotify, YouTube albo innym odtwarzaczu')); return; }
     const changed = !mState || mState.key !== m.key;
     if (changed) mTrackAt = Date.now();
     if ('art' in m) {
@@ -1017,7 +1327,7 @@ async function pollMusic() {
     tickMusic();
     renderIsland();
   } catch (e) {
-    if (++mFail >= 3) musicIdle('Muzyka niedostępna', 'Program Roblox Live nie odpowiada: ' + niceErr(e));
+    if (++mFail >= 3) musicIdle(T('Muzyka niedostępna'), T('Program Roblox Live nie odpowiada: {0}', niceErr(e)));
   } finally { mBusy = false; nextPoll(); }
 }
 // Jeśli Windows nie poda stanu odtwarzania (status Unknown), zgadujemy go po tym, czy czas utworu idzie do przodu.
@@ -1043,7 +1353,7 @@ function showPlay(playing) {
   $('isPlayIco').innerHTML = playing ? ICO_PAUSE : ICO_PLAY;
   $('island').classList.toggle('paused', !playing);
   $('mPlayIco').innerHTML = playing ? ICO_PAUSE : ICO_PLAY;
-  $('mPlay').setAttribute('aria-label', playing ? 'Pauza' : 'Odtwarzaj');
+  $('mPlay').setAttribute('aria-label', playing ? T('Pauza') : T('Odtwarzaj'));
   $('music').classList.toggle('paused', !playing);
 }
 function curPos(m) { return Math.min(m.dur || 0, m.pos + (m.status === 'Playing' ? (Date.now() - m.at) / 1000 : 0)); }
@@ -1084,7 +1394,7 @@ document.addEventListener('visibilitychange', () => {
 const WV = window.chrome && window.chrome.webview;
 let pinned = false;
 function post(o) { if (WV) WV.postMessage(JSON.stringify(o)); }
-function showPin(on) { pinned = !!on; const b = $('btnPin'); b.setAttribute('aria-pressed', String(pinned)); b.title = pinned ? 'Odepnij (nie zawsze na wierzchu)' : 'Przypnij na wierzchu'; }
+function showPin(on) { pinned = !!on; const b = $('btnPin'); b.setAttribute('aria-pressed', String(pinned)); b.title = pinned ? T('Odepnij (nie zawsze na wierzchu)') : T('Przypnij na wierzchu'); }
 function applyWindow() { if (WV) return; return api('/window', {top: !!cfg.onTop}).catch(() => {}); }
 async function togglePin() {
   showPin(!pinned);
@@ -1131,12 +1441,14 @@ function setupHost() {
 
 // ---------- wyspa: widget zamienia się w pigułkę w prawym górnym rogu ekranu ----------
 // rozmiary w pikselach CSS; okno zmienia program Roblox Live (polecenie 'island')
-const ISL = {c: {w: 252, h: 42, r: 21}, x: {w: 368, h: 156, r: 36}, n: {w: 348, h: 64, r: 26}};
+// c: mała pigułka, x: rozwinięta, n: pasek powiadomienia pod spodem, k/kx: część z rozmową doklejana z prawej
+const ISL = {c: {w: 252, h: 42, r: 21}, x: {w: 368, h: 156, r: 36}, n: {w: 348, h: 64}, k: {w: 172}, kx: {w: 244}};
 let islandOn = false, islandBusy = false, islandX = false, islLeaveT = null;
 const fmtT = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-function islandPost(on, size, ms) {
-  const d = window.devicePixelRatio || 1, z = ISL[size || 'c'];
-  post({cmd: 'island', on, w: Math.round(z.w * d), h: Math.round(z.h * d), r: Math.round(z.r * d), ms: ms == null ? 360 : ms});
+// lx: szerokość części z muzyką; program trzyma ją na środku ekranu, a rozmowa wystaje w prawo
+function islandPost(on, z, ms) {
+  const d = window.devicePixelRatio || 1;
+  post({cmd: 'island', on, w: Math.round(z.w * d), h: Math.round(z.h * d), r: Math.round(z.r * d), lx: Math.round((z.lx || z.w) * d), ms: ms == null ? 360 : ms});
 }
 function playingNow() { return mState && mState.has && (mState.title || mState.artist) ? mState : null; }
 function renderIsland() {
@@ -1159,13 +1471,13 @@ function renderIsland() {
   } else {
     const n = game ? nf.format(game.playing || 0) : '–', name = $('gname').textContent;
     const thumb = $('thumb').getAttribute('src');
-    $('isTitle').textContent = n + ' ' + (game && game.playing === 1 ? 'gracz' : 'graczy') + ' teraz';
+    $('isTitle').textContent = game && game.playing === 1 ? T('1 gracz teraz') : T('{0} graczy teraz', n);
     $('isArtist').textContent = '';
     $('isLeft').textContent = '';
     if (thumb) $('isArt2').src = thumb; else $('isArt2').removeAttribute('src');
     $('isT2').textContent = name;
-    $('isS2').textContent = n + ' graczy teraz';
-    isl.querySelector('.ir3').dataset.hint = 'Nic teraz nie gra. Kliknij, żeby otworzyć widget.';
+    $('isS2').textContent = game && game.playing === 1 ? T('1 gracz teraz') : T('{0} graczy teraz', n);
+    isl.querySelector('.ir3').dataset.hint = T('Nic teraz nie gra. Kliknij, żeby otworzyć widget.');
   }
 }
 function islandTime() {
@@ -1187,7 +1499,7 @@ function enterIsland(instant) {
   document.body.classList.add('melt');
   setupMusic(); renderIsland();
   const go = () => {
-    islandPost(true, 'c', instant ? 0 : 380);
+    islandPost(true, islandBox(), instant ? 0 : 380);
     document.body.classList.add('island');
     setTimeout(() => { isl.classList.add('show'); islandBusy = false; }, instant ? 0 : 140);
   };
@@ -1200,7 +1512,7 @@ function exitIsland() {
   clearTimeout(nT); nNow = null; nQueue = [];
   const isl = $('island'); isl.classList.remove('show', 'nt');
   setTimeout(() => {
-    islandPost(false, 'c', 380);
+    islandPost(false, ISL.c, 380);
     setTimeout(() => {
       document.body.classList.remove('island');
       isl.classList.remove('x'); islandOn = false; islandX = false;
@@ -1211,8 +1523,16 @@ function exitIsland() {
   cfg.island = false; saveCfg().catch(() => {});
 }
 // powiadomienie ma pierwszeństwo przed rozwinięciem po najechaniu
-function islandSize() { return $('island').classList.contains('nt') ? 'n' : islandX ? 'x' : 'c'; }
-function islandApply(ms) { if (islandOn && !islandBusy) islandPost(true, islandSize(), ms == null ? 280 : ms); }
+function islandBox() {
+  const call = inCall(), c = ISL.c, x = ISL.x;
+  if ($('island').classList.contains('nt')) {   // powiadomienie zjeżdża w dół pod pigułką
+    const w = call ? c.w + ISL.k.w : ISL.n.w;
+    return {w, h: c.h + ISL.n.h, r: 24, lx: call ? c.w : w};
+  }
+  if (islandX) return call ? {w: x.w + ISL.kx.w, h: x.h, r: x.r, lx: x.w} : x;
+  return call ? {w: c.w + ISL.k.w, h: c.h, r: c.r, lx: c.w} : c;
+}
+function islandApply(ms) { if (islandOn && !islandBusy) islandPost(true, islandBox(), ms == null ? 280 : ms); }
 function islandGrow(on) {
   if (!islandOn || islandBusy || islandX === on) return;
   islandX = on;
@@ -1237,11 +1557,14 @@ $('isPrev').onclick = () => mediaCmd('prev');
 // Program czyta historię powiadomień Windows (tylko odczyt) i łączy się z aplikacją Discord przez jej
 // oficjalne lokalne RPC. Nic stąd nie wychodzi poza ten komputer, poza logowaniem do Discorda.
 const APP_COL = {Discord: '#5865f2', Teams: '#6264a7', WhatsApp: '#25d366', Telegram: '#2aabee', Messenger: '#0084ff', Outlook: '#0f6cbd', Slack: '#4a154b', Steam: '#1b2838', Signal: '#3a76f0', Instagram: '#d62976', Poczta: '#0f6cbd'};
+const PHONE_SVG = '<svg viewBox="0 0 24 24"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z"/></svg>';
 const isDiscordApp = a => /discord/i.test(String(a || ''));
 let live = {seq: 0, first: true, d: null, nerr: ''}, liveT = null, liveBusy = false;
 let nQueue = [], nNow = null, nT = null, nRecent = [], callT = null;
 function liveWanted() { return !!TOKEN && ((cfg.notif && cfg.notif !== 'off') || !!cfg.discordOn); }
-function inCall() { return !!(live.d && live.d.call && cfg.discordOn); }
+let testCall = null, testT = [];
+function inCall() { return !!(testCall || (live.d && live.d.call && cfg.discordOn)); }
+const myName = () => (live.d && live.d.user) || '';
 function nextLive(ms) {
   clearTimeout(liveT); liveT = null;
   if (!liveWanted() || document.hidden) return;
@@ -1260,14 +1583,14 @@ async function pollLive() {
     live.d = r.discord || null; live.nerr = r.nerr || '';
     const d = live.d;
     if (d) {
-      if (!live.first && cfg.discordOn) for (const n of d.notes || []) pushNotif({app: 'Discord', title: n.title || n.from, body: n.body, icon: n.icon, rpc: true});
+      if (!live.first && cfg.discordOn) for (const n of d.notes || []) pushNotif({app: 'Discord', title: n.title || n.from, body: n.body, icon: n.icon, kind: callKind(n), rpc: true});
       live.seq = d.seq || live.seq;
     }
     if (wantN && !live.first) for (const n of r.notif || []) {
       const app = appName(n.app);
       if (/powershell|robloxlive/i.test(n.app)) continue;
       if (cfg.notif === 'discord' && !isDiscordApp(n.app)) continue;
-      pushNotif({app: app || 'Powiadomienie', title: n.title, body: n.body});
+      pushNotif({app: app || T('Powiadomienie'), title: n.title, body: n.body, kind: callKind(n)});
     }
     live.first = false;
     if (inCall() !== hadCall || (d && d.call && d.call.id) !== oldId) { renderIsland(); if (islandOn) islandApply(); }
@@ -1279,6 +1602,8 @@ async function pollLive() {
     nextLive();
   }
 }
+// połączenie przychodzące rozpoznajemy po treści powiadomienia
+const callKind = n => /dzwoni|is calling|incoming (voice |video )?call|połączenie przychodzące/i.test((n.title || '') + ' ' + (n.body || '')) ? 'call' : '';
 function pushNotif(n) {
   const key = (n.body || n.title || '').slice(0, 80);
   const now = Date.now();
@@ -1290,7 +1615,8 @@ function pushNotif(n) {
   if (!nNow) showNextNotif();
 }
 function notifText(n) {
-  const body = cfg.notifHide ? 'Nowa wiadomość' : (n.body || '');
+  if (n.kind === 'call') return {top: [n.app, T('Połączenie przychodzące')].filter(Boolean).join(' · '), body: cfg.notifHide ? T('Ktoś dzwoni') : (n.body || n.title || T('Ktoś dzwoni'))};
+  const body = cfg.notifHide ? T('Nowa wiadomość') : (n.body || '');
   return {top: [n.app, cfg.notifHide && n.app === 'Discord' ? '' : n.title].filter(Boolean).join(' · ') || n.app, body: body || (cfg.notifHide ? '' : n.title) || ''};
 }
 function fillNotifEl(root, n) {
@@ -1298,8 +1624,10 @@ function fillNotifEl(root, n) {
   root.querySelector('.ntop').textContent = t.top;
   root.querySelector('.nbody').textContent = t.body;
   ico.innerHTML = '';
-  ico.style.background = APP_COL[n.app] || 'rgba(255,255,255,.16)';
-  if (n.icon && !cfg.notifHide) {
+  root.classList.toggle('ring', n.kind === 'call');
+  ico.style.background = n.kind === 'call' ? '#23a55a' : APP_COL[n.app] || 'rgba(255,255,255,.16)';
+  if (n.kind === 'call') ico.innerHTML = PHONE_SVG;
+  else if (n.icon && !cfg.notifHide) {
     const im = document.createElement('img'); im.alt = ''; im.src = n.icon;
     im.onerror = () => { im.remove(); ico.textContent = (n.app || '?')[0]; };
     ico.append(im);
@@ -1318,7 +1646,7 @@ function showNextNotif() {
     $('toast').classList.add('on');
   }
   const len = notifText(nNow).body.length;
-  nT = setTimeout(showNextNotif, len > 70 ? 6500 : 5000);
+  nT = setTimeout(showNextNotif, nNow.kind === 'call' ? 8000 : len > 70 ? 6500 : 5000);
 }
 function hideNotif() {
   clearTimeout(nT); nNow = null;
@@ -1331,20 +1659,20 @@ $('toast').addEventListener('click', dismissNotif);
 // rozmowa: czas liczymy sami co sekundę, Discorda pytamy rzadziej
 const fmtLong = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600); return h ? h + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0') : fmtT(s); };
 function callInfo() {
-  const c = live.d && live.d.call; if (!c) return null;
+  const c = testCall || (cfg.discordOn && live.d && live.d.call); if (!c) return null;
   const people = c.people || [];
-  const others = people.filter(p => p.name !== live.d.user);
+  const others = people.filter(p => p.name !== myName());
   let name = c.name, sub = c.guild || '';
   if (c.type === 1 || c.type === 3 || !c.guildId) {
-    name = c.name || (others.length === 1 ? 'Rozmowa z ' + others[0].name : others.length ? 'Rozmowa: ' + others.map(p => p.name).slice(0, 3).join(', ') : 'Rozmowa');
-    sub = 'Prywatna rozmowa';
+    name = c.name || (others.length === 1 ? T('Rozmowa z {0}', others[0].name) : others.length ? T('Rozmowa: {0}', others.map(p => p.name).slice(0, 3).join(', ')) : T('Rozmowa'));
+    sub = T('Prywatna rozmowa');
   }
   const cnt = people.length;
-  return {c, name: name || 'Kanał głosowy', sub, cnt, people, secs: c.since ? (Date.now() - c.since) / 1000 : 0};
+  return {c, name: name || T('Kanał głosowy'), sub, cnt, people, secs: c.since ? (Date.now() - c.since) / 1000 : 0};
 }
 function avatarEl(p, cls) {
   const w = document.createElement('span'); w.className = cls + (p.speaking ? ' spk' : '') + (p.muted ? ' mut' : '');
-  w.title = p.name + (p.muted ? ' (wyciszony)' : '');
+  w.title = p.name + (p.muted ? ' (' + T('wyciszony') + ')' : '');
   if (p.avatar && p.id) {
     const im = document.createElement('img'); im.alt = ''; im.src = 'https://cdn.discordapp.com/avatars/' + encodeURIComponent(p.id) + '/' + encodeURIComponent(p.avatar) + '.png?size=64';
     im.onerror = () => { im.remove(); w.textContent = (p.name || '?')[0].toUpperCase(); };
@@ -1363,7 +1691,7 @@ function renderCall() {
     panel.classList.toggle('nocall', !k);
     if (k) {
       $('dcName').textContent = k.name;
-      $('dcSub').textContent = [k.sub, k.cnt === 1 ? '1 osoba' : k.cnt + ' ' + (k.cnt % 10 >= 2 && k.cnt % 10 <= 4 && (k.cnt % 100 < 10 || k.cnt % 100 >= 20) ? 'osoby' : 'osób')].filter(Boolean).join(' · ');
+      $('dcSub').textContent = [k.sub, nPeople(k.cnt)].filter(Boolean).join(' · ');
       renderPeople($('dcPeople'), k.people, 8);
     } else $('dcPeople').innerHTML = '';
   }
@@ -1371,9 +1699,9 @@ function renderCall() {
     $('ikTitle').textContent = k.name;
     $('ikSub').textContent = k.sub;
     $('ikT2').textContent = k.name;
-    $('ikS2').textContent = [k.sub, k.cnt + ' w rozmowie'].filter(Boolean).join(' · ');
-    renderPeople($('ikPeople'), k.people, 7);
-    const spk = k.people.some(p => p.speaking && p.name !== live.d.user);
+    $('ikS2').textContent = [k.sub, T('{0} w rozmowie', k.cnt)].filter(Boolean).join(' · ');
+    renderPeople($('ikPeople'), k.people, 4);
+    const spk = k.people.some(p => p.speaking && p.name !== myName());
     $('isK').classList.toggle('spk', spk);
   }
   callTime();
@@ -1395,25 +1723,25 @@ function renderDiscordSetup() {
   const d = live.d, st = $('dStatus'); if (!st) return;
   const s = d ? d.status : 'off';
   let txt = '', bad = false;
-  if (!cfg.discordOn || s === 'off') txt = 'Niepołączony';
-  else if (s === 'setup') txt = 'Wpisz Client ID i Client Secret.';
-  else if (s === 'waiting') txt = 'Czekam na aplikację Discord. Musi być włączona na tym komputerze.';
-  else if (s === 'auth') txt = 'Zatwierdź okienko w aplikacji Discord.';
-  else if (s === 'ready') txt = 'Połączony' + (d.user ? ' jako ' + d.user : '') + (d.call ? ' · jesteś w rozmowie' : '');
-  else { txt = d.error || 'Coś poszło nie tak.'; bad = true; }
-  if (d && d.error && s !== 'ready' && s !== 'error') { txt += ' ' + d.error; bad = true; }
+  if (!cfg.discordOn || s === 'off') txt = T('Niepołączony');
+  else if (s === 'setup') txt = T('Wpisz Client ID i Client Secret.');
+  else if (s === 'waiting') txt = T('Czekam na aplikację Discord. Musi być włączona na tym komputerze.');
+  else if (s === 'auth') txt = T('Zatwierdź okienko w aplikacji Discord.');
+  else if (s === 'ready') txt = (d.user ? T('Połączony jako {0}', d.user) : T('Połączony')) + (d.call ? ' · ' + T('jesteś w rozmowie') : '');
+  else { txt = TE(d.error) || T('Coś poszło nie tak.'); bad = true; }
+  if (d && d.error && s !== 'ready' && s !== 'error') { txt += ' ' + TE(d.error); bad = true; }
   st.textContent = txt; st.classList.toggle('bad', bad);
   $('btnDStop').classList.toggle('hidden', !cfg.discordOn);
-  $('btnDConnect').textContent = cfg.discordOn && s === 'ready' ? 'Połącz ponownie' : 'Połącz z Discordem';
+  $('btnDConnect').textContent = cfg.discordOn && s === 'ready' ? T('Połącz ponownie') : T('Połącz z Discordem');
   if (d && d.clientId && !$('inDId').value) $('inDId').value = d.clientId;
-  $('inDSecret').placeholder = d && d.hasSecret ? 'Zapisany (wpisz, żeby zmienić)' : 'Client Secret';
-  if (live.nerr && cfg.notif && cfg.notif !== 'off') { $('nStatus').textContent = 'Nie czytam powiadomień: ' + live.nerr; $('nStatus').classList.add('bad'); }
+  $('inDSecret').placeholder = d && d.hasSecret ? T('Zapisany (wpisz, żeby zmienić)') : 'Client Secret';
+  if (live.nerr && cfg.notif && cfg.notif !== 'off') { $('nStatus').textContent = T('Nie czytam powiadomień: {0}', TE(live.nerr)); $('nStatus').classList.add('bad'); }
   else { $('nStatus').textContent = ''; $('nStatus').classList.remove('bad'); }
 }
 $('btnDConnect').onclick = async () => {
   const id = $('inDId').value.trim().replace(/\s/g, ''), sec = $('inDSecret').value.trim();
-  if (!/^\d{15,22}$/.test(id)) { $('dStatus').textContent = 'Client ID to sam numer (Application ID) z Discord Developer Portal.'; $('dStatus').classList.add('bad'); return; }
-  if (!sec && !(live.d && live.d.hasSecret)) { $('dStatus').textContent = 'Wklej też Client Secret.'; $('dStatus').classList.add('bad'); return; }
+  if (!/^\d{15,22}$/.test(id)) { $('dStatus').textContent = T('Client ID to sam numer (Application ID) z Discord Developer Portal.'); $('dStatus').classList.add('bad'); return; }
+  if (!sec && !(live.d && live.d.hasSecret)) { $('dStatus').textContent = T('Wklej też Client Secret.'); $('dStatus').classList.add('bad'); return; }
   $('btnDConnect').disabled = true;
   try {
     const r = await api('/discord/setup', {clientId: id, clientSecret: sec});
@@ -1426,9 +1754,28 @@ $('btnDConnect').onclick = async () => {
       await saveCfg().catch(() => {});
     }
     renderDiscordSetup(); pollLive();
-  } catch (e) { $('dStatus').textContent = 'Nie połączyłem: ' + niceErr(e); $('dStatus').classList.add('bad'); }
+  } catch (e) { $('dStatus').textContent = T('Nie połączyłem: {0}', TE(niceErr(e))); $('dStatus').classList.add('bad'); }
   finally { $('btnDConnect').disabled = false; }
 };
+// test: wiadomość, połączenie przychodzące, potem przykładowa rozmowa na wyspie przez 15 s
+function runDiscordTest() {
+  testT.forEach(clearTimeout); testT = [];
+  $('sheet').classList.remove('on');
+  const wasIsland = islandOn;
+  if (!islandOn && WV) enterIsland(false);
+  const at = (ms, f) => testT.push(setTimeout(f, ms));
+  const callChanged = () => { renderIsland(); renderCall(); if (islandOn) islandApply(320); };
+  at(900, () => pushNotif({app: 'Discord', title: 'Kuba', body: T('Wbijasz dziś na serwer?'), t: Date.now()}));
+  at(6800, () => pushNotif({app: 'Discord', kind: 'call', title: 'Kuba', body: T('{0} dzwoni', 'Kuba')}));
+  at(14600, () => {
+    testCall = {id: 'test', name: T('Ogólny'), type: 2, guild: 'Roblox Live', guildId: '1', since: Date.now(),
+      people: [{id: '', name: 'Kuba', speaking: true}, {id: '', name: myName() || T('Ty')}, {id: '', name: 'Ola', muted: true}]};
+    callChanged();
+  });
+  at(15600, () => { const p = testCall && testCall.people[0]; if (p) { p.speaking = false; testCall.people[2].speaking = false; renderCall(); } });
+  at(29600, () => { testCall = null; callChanged(); if (!wasIsland && islandOn) exitIsland(); });
+}
+$('btnDTest').onclick = runDiscordTest;
 $('btnDStop').onclick = async () => {
   try { await api('/discord/stop', {forget: true}); } catch {}
   cfg.discordOn = false; saveCfg().catch(() => {});
@@ -1442,8 +1789,8 @@ async function checkUpdate(force) {
   try {
     const r = await api('/update/check' + (force ? '?force=1' : ''));
     updInfo = r;
-    $('verLine').textContent = 'Wersja ' + r.current + (r.available ? ' · dostępna ' + r.latest : r.checkError ? '' : ' · aktualna');
-    if (force && r.checkError) $('verLine').textContent = 'Wersja ' + r.current + ' · ' + r.checkError;
+    $('verLine').textContent = T('Wersja {0}', r.current) + (r.available ? ' · ' + T('dostępna {0}', r.latest) : r.checkError ? '' : ' · ' + T('aktualna'));
+    if (force && r.checkError) $('verLine').textContent = T('Wersja {0}', r.current) + ' · ' + TE(r.checkError);
     if (r.available && (force || updSkip !== r.latest)) showUpdate();
     return r;
   } catch { return null; }
@@ -1456,7 +1803,7 @@ function showUpdate() {
   $('updVer').textContent = updInfo.latest;
   $('updNotes').textContent = updInfo.notes || '';
   $('btnUpd').disabled = false; $('btnUpd').classList.remove('busy'); $('btnUpd').textContent = 'UPDATE';
-  $('updState').textContent = 'Masz wersję ' + updInfo.current + '. Ustawienia i historia zostaną.'; $('updState').classList.remove('bad');
+  $('updState').textContent = T('Masz wersję {0}. Ustawienia i historia zostaną.', updInfo.current); $('updState').classList.remove('bad');
   $('btnUpdLater').classList.remove('hidden');
   $('updOv').classList.remove('hidden');
 }
@@ -1464,23 +1811,23 @@ async function applyUpdate() {
   const b = $('btnUpd');
   b.disabled = true; b.classList.add('busy'); b.textContent = 'POBIERAM';
   $('btnUpdLater').classList.add('hidden');
-  $('updState').classList.remove('bad'); $('updState').textContent = 'Pobieram nową wersję z GitHuba…';
-  try { await api('/update/apply', {}); } catch (e) { return updFail('Nie udało się zacząć: ' + niceErr(e)); }
+  $('updState').classList.remove('bad'); $('updState').textContent = T('Pobieram nową wersję z GitHuba…');
+  try { await api('/update/apply', {}); } catch (e) { return updFail(T('Nie udało się zacząć: {0}', niceErr(e))); }
   clearInterval(updPoll);
   updPoll = setInterval(async () => {
     let r; try { r = await api('/update/state'); } catch { return; }
     if (r.state === 'restarting') {
       clearInterval(updPoll);
-      b.textContent = 'RESTART'; $('updState').textContent = 'Instaluję i uruchamiam widget ponownie…';
+      b.textContent = 'RESTART'; $('updState').textContent = T('Instaluję i uruchamiam widget ponownie…');
       if (!WV) setTimeout(() => { try { window.close(); } catch {} }, 1500);
-    } else if (r.state === 'error') { clearInterval(updPoll); updFail(r.error || 'Coś poszło nie tak'); }
-    else if (r.state !== 'downloading') { clearInterval(updPoll); updFail('Aktualizacja się przerwała'); }
+    } else if (r.state === 'error') { clearInterval(updPoll); updFail(TE(r.error) || T('Coś poszło nie tak')); }
+    else if (r.state !== 'downloading') { clearInterval(updPoll); updFail(T('Aktualizacja się przerwała')); }
   }, 600);
 }
 function updFail(msg) {
   const b = $('btnUpd');
-  b.disabled = false; b.classList.remove('busy'); b.textContent = 'SPRÓBUJ PONOWNIE';
-  $('updState').textContent = msg + ' Obecna wersja działa dalej.'; $('updState').classList.add('bad');
+  b.disabled = false; b.classList.remove('busy'); b.textContent = T('SPRÓBUJ PONOWNIE');
+  $('updState').textContent = msg + ' ' + T('Obecna wersja działa dalej.'); $('updState').classList.add('bad');
   $('btnUpdLater').classList.remove('hidden');
 }
 $('btnUpd').onclick = applyUpdate;
@@ -1489,8 +1836,8 @@ $('btnUpdCheck').onclick = async () => {
   $('btnUpdCheck').disabled = true; $('verLine').textContent = 'Sprawdzam…';
   const r = await checkUpdate(true);
   $('btnUpdCheck').disabled = false;
-  if (r && !r.available && !r.checkError) $('verLine').textContent = 'Wersja ' + r.current + ' · masz najnowszą';
-  if (!r) $('verLine').textContent = 'Nie sprawdziłem: program Roblox Live nie odpowiada';
+  if (r && !r.available && !r.checkError) $('verLine').textContent = T('Wersja {0}', r.current) + ' · ' + T('masz najnowszą');
+  if (!r) $('verLine').textContent = T('Nie sprawdziłem: program Roblox Live nie odpowiada');
 };
 
 // ---------- widgets: układ, tryb edycji ----------
@@ -1559,9 +1906,9 @@ function setEditing(on) {
     el.querySelectorAll('.pb').forEach(b => b.remove());
     if (!editing) return;
     const id = el.dataset.w, e = layout.find(x => x.id === id);
-    const rm = document.createElement('button'); rm.className = 'pb rm'; rm.textContent = '−'; rm.title = 'Schowaj'; rm.setAttribute('aria-label', 'Schowaj widget ' + (WIDGETS.find(w => w.id === id) || {}).name);
+    const rm = document.createElement('button'); rm.className = 'pb rm'; rm.textContent = '−'; rm.title = T('Schowaj'); rm.setAttribute('aria-label', T('Schowaj widget') + ' ' + T((WIDGETS.find(w => w.id === id) || {}).name || ''));
     rm.onclick = ev => { ev.stopPropagation(); e.on = false; applyLayout(); saveLayout(); widgetChanged(id); };
-    const sz = document.createElement('button'); sz.className = 'pb sz'; sz.textContent = SIZE_NAME[e.size]; sz.title = 'Zmień rozmiar';
+    const sz = document.createElement('button'); sz.className = 'pb sz'; sz.textContent = T(SIZE_NAME[e.size]); sz.title = T('Zmień rozmiar');
     sz.onclick = ev => { ev.stopPropagation(); e.size = SIZES[(SIZES.indexOf(e.size) + 1) % SIZES.length]; applyLayout(); saveLayout(); widgetChanged(id); };
     el.append(rm, sz);
   });
@@ -1573,8 +1920,8 @@ function openWidgets() {
     const e = layout.find(x => x.id === w.id);
     const row = document.createElement('label'); row.className = 'sw wrow';
     const t = document.createElement('span'); t.className = 'wt';
-    const b = document.createElement('b'); b.textContent = w.name;
-    const d = document.createElement('span'); d.textContent = w.desc;
+    const b = document.createElement('b'); b.textContent = T(w.name);
+    const d = document.createElement('span'); d.textContent = T(w.desc);
     t.append(b, d);
     const inp = document.createElement('input'); inp.type = 'checkbox'; inp.checked = e.on;
     inp.onchange = () => {
@@ -1680,6 +2027,7 @@ async function openSettings() {
   $('inGame').value = cfg.placeId ? 'https://www.roblox.com/games/' + cfg.placeId : '';
   segSet('every', cfg.every); segSet('days', cfg.days);
   $('inKey').value = cfg.apiKey;
+  segSet('lang', cfg.lang === 'pl' || cfg.lang === 'en' ? cfg.lang : 'auto');
   segSet('notif', cfg.notif || 'off'); $('inNHide').checked = !!cfg.notifHide;
   $('inDSecret').value = '';
   renderDiscordSetup(); if (cfg.discordOn) nextLive(300);
@@ -1697,7 +2045,7 @@ async function openSettings() {
 }
 async function saveSettings() {
   const pid = parsePlace($('inGame').value);
-  if (!pid) { $('setErr').textContent = 'Nie rozpoznaję linku. Wklej link w stylu roblox.com/games/123456… albo sam numer.'; return; }
+  if (!pid) { $('setErr').textContent = isShareLink($('inGame').value) ? T('To link z przycisku Udostępnij, bez numeru gry. Otwórz grę w przeglądarce i skopiuj adres z paska (roblox.com/games/…).') : T('Nie rozpoznaję linku. Wklej link w stylu roblox.com/games/123456… albo sam numer.'); return; }
   const keyChanged = $('inKey').value.trim() !== cfg.apiKey;
   cfg.every = Number(segGet('every')) || 60;
   cfg.funnel = $('inFunnel').value || cfg.funnel;
@@ -1706,12 +2054,14 @@ async function saveSettings() {
   cfg.apiKey = $('inKey').value.trim().replace(/[\r\n]/g, '');
   cfg.layout = layout; cfg.music = isOn('music');
   cfg.notif = segGet('notif') || 'off'; cfg.notifHide = $('inNHide').checked;
+  cfg.lang = segGet('lang') || 'auto';
   if (!cfg.games.some(g => g.placeId === pid)) cfg.games.unshift({placeId: pid, name: ''});
   cfg.games = cfg.games.slice(0, 8);
   const gameChanged = pid !== cfg.placeId;
   cfg.placeId = pid;
   try { await saveCfg(); await api('/autostart', {on: $('inAuto').checked}); }
-  catch (e) { $('setErr').textContent = 'Nie zapisałem ustawień: ' + niceErr(e); return; }
+  catch (e) { $('setErr').textContent = T('Nie zapisałem ustawień: {0}', niceErr(e)); return; }
+  if (applyLang()) return;
   $('sheet').classList.remove('on');
   hideGate();
   applyLayout();
@@ -1721,13 +2071,29 @@ async function saveSettings() {
   await refresh();
   if (gameChanged || keyChanged) analytics();
 }
+// język z ustawień (auto = jak w Windows); gdy inny niż strona, przeładowujemy ją w nowym języku
+function applyLang(reopen) {
+  const eff = cfg.lang === 'pl' || cfg.lang === 'en' ? cfg.lang : sysLang();
+  if (eff === LANG) return false;
+  try { localStorage.setItem('rbxw:lang', eff); } catch {}
+  const q = new URLSearchParams(location.search); q.set('lang', eff);
+  if (reopen) q.set('open', 'settings'); else q.delete('open');
+  location.replace(location.pathname + '?' + q.toString());
+  return true;
+}
+// język zmienia się od razu po kliknięciu, bez przycisku Zapisz, i od razu trafia do ustawień na dysku
+for (const r of document.querySelectorAll('input[name="lang"]')) r.addEventListener('change', async () => {
+  cfg.lang = segGet('lang') || 'auto';
+  try { await saveCfg(); } catch (e) { $('setErr').textContent = T('Nie zapisałem ustawień: {0}', niceErr(e)); return; }
+  applyLang(true);
+});
 function showFirstRun() {
   $('main').classList.add('hidden'); $('gate').classList.remove('hidden');
-  $('gateTitle').textContent = 'Wybierz swoją grę';
-  $('gateText').textContent = 'Wklej link do gry z roblox.com (albo sam numer place id). Widget od razu pokaże, ilu graczy gra teraz.';
-  $('gateBtn').textContent = 'Wklej link do gry'; $('gateBtn').classList.remove('hidden');
+  $('gateTitle').textContent = T('Wybierz swoją grę');
+  $('gateText').textContent = T('Wklej link do gry z roblox.com (albo sam numer place id). Widget od razu pokaże, ilu graczy gra teraz.');
+  $('gateBtn').textContent = T('Wklej link do gry'); $('gateBtn').classList.remove('hidden');
   $('gateBtn').onclick = openSettings;
-  $('upd').textContent = 'Nie wybrano gry';
+  $('upd').textContent = T('Nie wybrano gry');
 }
 function hideGate() { $('gate').classList.add('hidden'); $('main').classList.remove('hidden'); }
 function resetGame() {
@@ -1735,13 +2101,13 @@ function resetGame() {
   for (const id of ['playingC', 'visitsC', 'favsC', 'likesC']) chg($(id), null);
   $('hrs').innerHTML = ''; $('hrNote').textContent = ''; $('hrSrc').textContent = '';
   for (const id of ['playing', 'visits', 'favs', 'likes', 'maxp', 'dau', 'rev', 'd1', 'sess']) $(id).textContent = '–';
-  $('votes').textContent = ''; $('thumb').removeAttribute('src'); $('gname').textContent = 'Wczytuję…'; $('gcreator').textContent = '';
+  $('votes').textContent = ''; $('thumb').removeAttribute('src'); $('gname').textContent = T('Wczytuję…'); $('gcreator').textContent = '';
 }
 function schedule() {
   clearInterval(timer); clearInterval(anaTimer);
   timer = setInterval(refresh, Math.max(30, cfg.every) * 1000);
   anaTimer = setInterval(analytics, 10 * 60 * 1000);
-  $('every').textContent = 'co ' + (cfg.every < 60 ? cfg.every + ' s' : (cfg.every / 60) + ' min');
+  $('every').textContent = T('co {0}', cfg.every < 60 ? cfg.every + ' s' : (cfg.every / 60) + ' min');
 }
 
 $('btnRefresh').onclick = () => { refresh(); analytics(); };
@@ -1755,21 +2121,32 @@ document.addEventListener('keydown', e => {
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
 $('btnClose').onclick = $('btnCancel').onclick = () => $('sheet').classList.remove('on');
 $('btnSave').onclick = saveSettings;
+$('inGame').addEventListener('input', gameHint);
+$('inGame').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveSettings(); } });
+$('btnPaste').onclick = async () => {
+  try {
+    const t = String(await navigator.clipboard.readText() || '').trim();
+    $('inGame').value = t; $('inGame').focus(); gameHint();
+    if (!parsePlace(t) && !isShareLink(t)) $('setErr').textContent = T('W schowku nie ma linku do gry.');
+  } catch { $('inGame').focus(); $('inGame').select(); $('setErr').textContent = T('Nie mam dostępu do schowka. Kliknij pole i naciśnij Ctrl+V.'); }
+};
 $('btnShortcut').onclick = async () => {
-  try { await api('/shortcut', {}); $('btnShortcut').textContent = 'Skróty dodane'; }
-  catch (e) { $('setErr').textContent = 'Nie dodałem skrótów: ' + niceErr(e); }
+  try { await api('/shortcut', {}); $('btnShortcut').textContent = T('Skróty dodane'); }
+  catch (e) { $('setErr').textContent = T('Nie dodałem skrótów: {0}', niceErr(e)); }
 };
 setInterval(() => api('/ping').catch(() => {}), 20000);
 
 (async () => {
+  translateDom();
   if (!TOKEN) {
     $('main').classList.add('hidden'); $('gate').classList.remove('hidden');
-    $('gateTitle').textContent = 'Uruchom przez Roblox Live.cmd';
-    $('gateText').textContent = 'Ten plik działa razem z małym programem z paczki. Kliknij dwa razy Roblox Live.cmd w rozpakowanym folderze.';
+    $('gateTitle').textContent = T('Uruchom przez Roblox Live.cmd');
+    $('gateText').textContent = T('Ten plik działa razem z małym programem z paczki. Kliknij dwa razy Roblox Live.cmd w rozpakowanym folderze.');
     $('gateBtn').classList.add('hidden');
     return;
   }
   await loadCfg();
+  if (applyLang()) return;
   initLayout();
   setupHost();
   setTimeout(() => checkUpdate(false), 8000);
@@ -1777,7 +2154,14 @@ setInterval(() => api('/ping').catch(() => {}), 20000);
   setTimeout(applyWindow, 1200);
   setupMusic();
   if (liveWanted()) pollLive();
-  if (!cfg.placeId) { showFirstRun(); return; }
+  const q0 = new URLSearchParams(location.search);
+  if (q0.get('open') === 'settings') {
+    q0.delete('open');
+    try { window.history.replaceState(null, '', location.pathname + '?' + q0.toString()); } catch {}
+    if (!cfg.placeId) showFirstRun();
+    openSettings();
+    if (!cfg.placeId) return;
+  } else if (!cfg.placeId) { showFirstRun(); return; }
   if (cfg.island && WV) enterIsland(true);
   schedule();
   await refresh();
