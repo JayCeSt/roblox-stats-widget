@@ -1,4 +1,4 @@
-﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.8.1)
+﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.8.2)
 
 Uruchomienie:
 1. Zamknij poprzednią wersję widgetu, jeśli jest otwarta.
@@ -28,8 +28,7 @@ Obsługa:
   Najedź na nią myszą, a urośnie: okładka, pasek postępu, poprzedni, pauza, następny.
   Kliknij pigułkę (poza przyciskami), żeby wrócić do całego widgetu. Widget pamięta, czy był wyspą.
 - Centrum sterowania na wyspie: po najechaniu na wyspę pod muzyką jest suwak głośności Windows (ikona głośnika
-  wycisza), przycisk mikrofonu na Discordzie i stoper (klik start/pauza, dwuklik zeruje; gdy chodzi, czas widać na
-  małej wyspie). Mikrofon pokazuje się po połączeniu z Discordem; za pierwszym razem Discord poprosi o zgodę.
+  wycisza) i stoper (klik start/pauza, dwuklik zeruje; gdy chodzi, czas widać na małej wyspie).
   Wyłączysz to w Ustawieniach (Wyspa > Centrum sterowania).
 - Alarmy gry (Ustawienia > Alarmy gry): wyspa sama daje znać, gdy liczba graczy w 10 minut skoczy albo spadnie
   o co najmniej 25% (minimum 5 osób), gdy padnie nowy rekord graczy, gdy gra dojdzie do Twojego celu

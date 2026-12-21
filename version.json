@@ -1,6 +1,6 @@
 {
-  "version": "1.8.1",
+  "version": "1.8.2",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "42f9b16152965cdfcc6c51a1b812f246ee5359888aed4a9774ab4a5bfd0d572b",
-  "notes": "Centrum sterowania na wyspie: głośność Windows, wyciszanie mikrofonu na Discordzie i stoper."
+  "sha256": "999b4516813d678840421bf941618fa99c50d853a730c700a3a6a7e59034b8e9",
+  "notes": "Usunięty przycisk mikrofonu, który wywalał widget."
 }

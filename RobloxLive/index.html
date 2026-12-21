@@ -591,8 +591,8 @@ body.en.editing .panel.nocall .dmeta b::after{content:"Shows up during a call"}
 
   <div class="grp glass">
     <span class="lbl">Wyspa</span>
-    <label class="sw"><span>Centrum sterowania (głośność, mikrofon, stoper)</span><input type="checkbox" id="inCC"><span class="tr"></span></label>
-    <div class="hint" style="margin-bottom:6px">Pokazuje się po najechaniu na wyspę. Wyciszanie mikrofonu działa po połączeniu z Discordem; za pierwszym razem Discord poprosi o zgodę.</div>
+    <label class="sw"><span>Centrum sterowania (głośność, stoper)</span><input type="checkbox" id="inCC"><span class="tr"></span></label>
+    <div class="hint" style="margin-bottom:6px">Pokazuje się po najechaniu na wyspę.</div>
     <span class="lbl">Alarmy gry</span>
     <label class="sw"><span>Skoki i spadki graczy, nowy rekord</span><input type="checkbox" id="inAlerts"><span class="tr"></span></label>
     <label class="sw" style="margin-top:4px"><span>Podsumowanie dnia o 21:00</span><input type="checkbox" id="inDaySum"><span class="tr"></span></label>
@@ -670,7 +670,6 @@ body.en.editing .panel.nocall .dmeta b::after{content:"Shows up during a call"}
     <div class="ir4" id="isCC">
       <button class="ibt sm" id="isSpk" title="Wycisz dźwięk" aria-label="Wycisz dźwięk"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wv" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="xm" d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       <input type="range" id="isVol" min="0" max="100" step="1" value="50" aria-label="Głośność">
-      <button class="ibt sm hidden" id="isMic" title="Wycisz mikrofon na Discordzie" aria-label="Wycisz mikrofon na Discordzie"><svg viewBox="0 0 24 24"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="xm" d="M4.5 4.5l15 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
       <button class="ibt swb" id="isSw" title="Stoper: kliknij start/pauza, dwuklik zeruje" aria-label="Stoper"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 13.5V10M10 3.5h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="isSwT">0:00</span></button>
     </div>
   </div>
@@ -936,8 +935,8 @@ const EN = {
   "Ogólny": "General",
   "Ty": "You",
   "Wyspa": "Island",
-  "Centrum sterowania (głośność, mikrofon, stoper)": "Control centre (volume, mic, stopwatch)",
-  "Pokazuje się po najechaniu na wyspę. Wyciszanie mikrofonu działa po połączeniu z Discordem; za pierwszym razem Discord poprosi o zgodę.": "Shows when you hover over the island. Mic mute works once Discord is connected; the first time, Discord asks for permission.",
+  "Centrum sterowania (głośność, stoper)": "Control centre (volume, stopwatch)",
+  "Pokazuje się po najechaniu na wyspę.": "Shows when you hover over the island.",
   "Wycisz dźwięk": "Mute sound",
   "Włącz dźwięk": "Unmute sound",
   "Głośność": "Volume",
@@ -1787,8 +1786,8 @@ $('isPlay').onclick = () => mediaCmd('toggle');
 $('isNext').onclick = () => mediaCmd('next');
 $('isPrev').onclick = () => mediaCmd('prev');
 
-// ---------- centrum sterowania na wyspie: głośność, mikrofon na Discordzie, stoper ----------
-let volT = null, volBusy = false, volMute = false, micBusy = false, lastMicErr = '';
+// ---------- centrum sterowania na wyspie: głośność i stoper ----------
+let volT = null, volBusy = false, volMute = false;
 function volShow(v, mute) {
   const r = $('isVol'); if (v != null && document.activeElement !== r) r.value = v;
   r.style.setProperty('--v', r.value + '%');
@@ -1798,7 +1797,6 @@ function volShow(v, mute) {
 async function ccRefresh() {
   if (volBusy) return;
   try { const r = await api('/volume'); if (r && r.ok) volShow(r.vol, r.mute); } catch {}
-  micShow();
 }
 $('isVol').addEventListener('input', () => {
   const r = $('isVol'); r.style.setProperty('--v', r.value + '%');
@@ -1806,24 +1804,6 @@ $('isVol').addEventListener('input', () => {
   volT = setTimeout(async () => { volBusy = true; try { const x = await api('/volume', {vol: Number(r.value), mute: false}); if (x && x.ok) volShow(null, x.mute); } catch {} finally { volBusy = false; } }, 60);
 });
 $('isSpk').onclick = async () => { try { const x = await api('/volume', {mute: !volMute}); if (x && x.ok) volShow(x.vol, x.mute); } catch {} };
-function micShow() {
-  const b = $('isMic'), d = live.d, ok = cfg.discordOn && d && (d.status === 'ready' || d.status === 'auth');
-  b.classList.toggle('hidden', !ok);
-  if (!ok) return;
-  b.classList.toggle('off', !!d.mute);
-  b.classList.toggle('wait', !!d.askWrite);
-  b.title = d.askWrite ? T('Zatwierdź okienko w aplikacji Discord.') : d.mute ? T('Włącz mikrofon na Discordzie') : T('Wycisz mikrofon na Discordzie');
-  if (d.micError && d.micError !== lastMicErr) pushNotif({app: 'Discord', title: T('Mikrofon'), body: TE(d.micError)});
-  lastMicErr = d.micError || '';
-}
-$('isMic').onclick = async () => {
-  if (micBusy || !live.d) return; micBusy = true;
-  try {
-    const r = await api('/discord/mute', {mute: !live.d.mute});
-    if (r && r.auth) pushNotif({app: 'Discord', title: T('Mikrofon'), body: T('Zatwierdź w aplikacji Discord dostęp do mikrofonu. Potem kliknij jeszcze raz, jeśli trzeba.')});
-    else if (r && r.ok === false && r.error) pushNotif({app: 'Discord', title: T('Mikrofon'), body: TE(r.error)});
-  } catch {} finally { micBusy = false; pollLive(); }
-};
 // stoper liczy sam na stronie; gdy chodzi, czas widać też na małej wyspie
 let swStart = 0, swAcc = 0, swT = null;
 const swNow = () => swAcc + (swStart ? Date.now() - swStart : 0);
@@ -2010,7 +1990,6 @@ document.addEventListener('visibilitychange', () => {
 
 // ustawienia Discorda
 function renderDiscordSetup() {
-  if (islandOn && islandX) micShow();
   const d = live.d, st = $('dStatus'); if (!st) return;
   const s = d ? d.status : 'off';
   let txt = '', bad = false;
