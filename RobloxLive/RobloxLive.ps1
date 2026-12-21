@@ -123,7 +123,7 @@ Log "start port=$port"
 
 $http = New-Object System.Net.Http.HttpClient
 $http.Timeout = [TimeSpan]::FromSeconds(25)
-$AppVersion = '1.9.0'
+$AppVersion = '1.9.1'
 $http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
 $allowedHosts = @('apis.roblox.com', 'games.roblox.com', 'thumbnails.roblox.com')
 $script:pending = New-Object System.Collections.ArrayList
@@ -350,6 +350,20 @@ public static class RLTaskbar {
   public static int GetState() { APPBARDATA d = Data(Tray()); return (int)SHAppBarMessage(4, ref d).ToUInt32(); }
   public static void SetState(int s) { APPBARDATA d = Data(Tray()); d.lParam = (IntPtr)s; SHAppBarMessage(10, ref d); }
   public static void ShowSystem(bool show) { IntPtr h = Tray(); if (h != IntPtr.Zero) ShowWindow(h, show ? 5 : 0); }
+  [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
+  // Explorer potrafi sam pokazać pasek; wtedy chowamy go z powrotem
+  public static bool KeepHidden() { IntPtr h = Tray(); if (h != IntPtr.Zero && IsWindowVisible(h)) { ShowWindow(h, 0); return true; } return false; }
+  // wysokość miejsca, które Windows trzyma na pasek (zostaje zarezerwowane także po schowaniu paska)
+  public static int TrayHeight() { RECT r; IntPtr h = Tray(); if (h == IntPtr.Zero || !GetWindowRect(h, out r)) return 0; return r.Bottom - r.Top; }
+  // czy aktywne okno zajmuje cały ekran (gra, film): wtedy nasz pasek się chowa, jak pasek Windows
+  public static bool FullscreenFg(long self1, long self2, int sl, int st, int sr, int sb) {
+    IntPtr f = GetForegroundWindow();
+    if (f == IntPtr.Zero || (long)f == self1 || (long)f == self2) return false;
+    StringBuilder c = new StringBuilder(64); GetClassName(f, c, 64); string cls = c.ToString();
+    if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd") return false;
+    RECT r; if (!GetWindowRect(f, out r)) return false;
+    return r.Left <= sl && r.Top <= st && r.Right >= sr && r.Bottom >= sb;
+  }
 
   // nasz pasek rezerwuje miejsce na dole ekranu, więc zmaksymalizowane okna go nie zasłaniają
   public static RECT Register(IntPtr h, int left, int right, int bottom, int height) {
@@ -976,7 +990,9 @@ function Hide-SystemBar {
     $prev = [RLTaskbar]::GetState()
     @{ prevState = $prev; at = (Get-Date).ToString('s') } | ConvertTo-Json | Set-Content -Path $barPath -Encoding UTF8
   }
-  [RLTaskbar]::SetState(1)       # autoukrywanie: okna dostają cały ekran
+  # Bez autoukrywania pasek Windows nie wysuwa się po najechaniu myszą, a jego miejsce na dole ekranu
+  # zostaje zarezerwowane. Chowamy samo okno paska i w tym miejscu stawiamy nasz.
+  [RLTaskbar]::SetState(2)
   [RLTaskbar]::ShowSystem($false)
   $script:barHidden = $true
 }
@@ -984,7 +1000,6 @@ function Stop-Bar {
   $b = $script:bar
   $script:bar = $null
   if ($b) {
-    try { [RLTaskbar]::Unregister($b.Handle) } catch {}
     try { $b.Close(); $b.Dispose() } catch {}
   }
   $script:barWv = $null
@@ -1027,10 +1042,9 @@ function Start-Bar {
         try {
           if (-not $e2.IsSuccess) { Log 'pasek: strona sie nie wczytala'; Stop-Bar; return }
           if (-not $script:bar) { return }
+          $th = [RLTaskbar]::TrayHeight()
           Hide-SystemBar
-          $b = $script:bar; $scr2 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $rc = [RLTaskbar]::Register($b.Handle, $scr2.Left, $scr2.Right, $scr2.Bottom, $script:barH)
-          $b.Bounds = New-Object System.Drawing.Rectangle($rc.Left, $rc.Top, ($rc.Right - $rc.Left), ($rc.Bottom - $rc.Top))
+          Place-Bar $th
         } catch { Log ('pasek: ' + $_.Exception.Message); Stop-Bar }
       })
       $script:barWv.CoreWebView2.Navigate($url + '&view=bar')
@@ -1046,6 +1060,29 @@ function Start-Bar {
   $f.add_Shown({ try { [void]$script:barWv.EnsureCoreWebView2Async($null) } catch { Log ('pasek: ' + $_.Exception.Message); Stop-Bar } })
   $f.Show()
   return $true
+}
+# nasz pasek dokładnie na dole ekranu, w miejscu zarezerwowanym na pasek Windows
+function Place-Bar([int]$th) {
+  $b = $script:bar; if (-not $b) { return }
+  $scr = [System.Windows.Forms.Screen]::PrimaryScreen
+  $h = $script:barH
+  if ($th -ge 24 -and $th -le 200) { $h = $th }
+  $script:barH = $h
+  $b.Bounds = New-Object System.Drawing.Rectangle($scr.Bounds.Left, ($scr.Bounds.Bottom - $h), $scr.Bounds.Width, $h)
+  $b.TopMost = $true
+}
+# co pół sekundy: pasek Windows schowany, nasz na miejscu, a przy grze albo filmie na cały ekran nasz się chowa
+function Tend-Bar {
+  $b = $script:bar; if (-not $b) { return }
+  $now = Get-Date
+  if ($script:barTend -and ($now - $script:barTend).TotalMilliseconds -lt 500) { return }
+  $script:barTend = $now
+  if ($script:barHidden) { [void][RLTaskbar]::KeepHidden() }
+  $s1 = 0L; $s2 = 0L; try { $s1 = [long]$script:form.Handle; $s2 = [long]$b.Handle } catch {}
+  $sb = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $full = [RLTaskbar]::FullscreenFg($s1, $s2, $sb.Left, $sb.Top, $sb.Right, $sb.Bottom)
+  if ($full -and $b.Visible) { $b.Hide() }
+  elseif (-not $full -and -not $b.Visible -and $script:barHidden) { $b.Show(); Place-Bar 0 }
 }
 function Get-BarState {
   $self1 = 0L; $self2 = 0L
@@ -2347,7 +2384,7 @@ function Start-WebView2Window {
   $timer.add_Tick({
     try { Step-WinAnim } catch { Log ("anim: " + $_.Exception.Message); $script:anim = $null }
     try { Pump-Server } catch { Log ("pump: " + $_.Exception.Message) }
-    if ($script:bar) { try { $s1 = 0L; $s2 = 0L; try { $s1 = [long]$script:form.Handle; $s2 = [long]$script:bar.Handle } catch {}; [RLTaskbar]::Track($s1, $s2) } catch {} }
+    if ($script:bar) { try { $s1 = 0L; $s2 = 0L; try { $s1 = [long]$script:form.Handle; $s2 = [long]$script:bar.Handle } catch {}; [RLTaskbar]::Track($s1, $s2); Tend-Bar } catch {} }
     $now = Get-Date
     if ($script:dirty -and ($now - $script:dirty).TotalSeconds -gt 1) { $script:dirty = $null; Save-Window }
     if ($script:quitAt -and $now -gt $script:quitAt) { $script:quitAt = $null; $script:form.Close() }

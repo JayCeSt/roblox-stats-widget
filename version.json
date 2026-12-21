@@ -1,6 +1,6 @@
 {
-  "version": "1.9.0",
+  "version": "1.9.1",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "2a517e8c998c1eba091d004388cb0b4b35be612ad6645f88d71cea8a10b30bb0",
-  "notes": "Własny pasek zadań (Ustawienia > Pasek zadań): Start, gracze w grze, aplikacje, muzyka, rozmowa, zegar. Pasek Windows wraca sam po wyłączeniu, zamknięciu widgetu albo plikiem Przywroc pasek zadan.cmd."
+  "sha256": "1910ddb1024e761c2cc6c6b313cd59fc58c109f161889ca2f733db8d69822e75",
+  "notes": "Pasek zadań: pasek Windows nie wysuwa się już po najechaniu myszą, nasz stoi na samym dole ekranu i chowa się w grach na cały ekran."
 }
