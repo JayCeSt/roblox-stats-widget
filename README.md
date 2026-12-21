@@ -47,7 +47,7 @@ Create an Open Cloud API key in the Creator Hub with the `universe.analytics:rea
 
 ## Custom taskbar (optional, off by default)
 
-Turn on **Custom taskbar** in Settings and a glass bar replaces the Windows taskbar at the bottom of the main screen: Start, search, your game's live player count (click it to show or hide the widget), pinned and open apps, the song that is playing, your Discord call, quick settings (Wi-Fi, sound), the clock and "show desktop". It sits exactly where the Windows taskbar was, so maximized windows stop above it, and it hides during full-screen games and videos.
+Turn on **Custom taskbar** in Settings and a glass bar replaces the Windows taskbar at the bottom of the main screen: Start, search, your game's live player count (click it to show or hide the widget), pinned and open apps (windows of one app share an icon, click again to cycle), the song that is playing, your Discord call, quick settings (Wi-Fi, sound), volume (scroll to change, click to mute), battery on laptops, the clock and "show desktop". It sits exactly where the Windows taskbar was, so maximized windows stop above it, and it hides during full-screen games and videos.
 
 While it is on, the Windows taskbar window is hidden (it does not pop up on hover). The taskbar settings it had before is saved in `%APPDATA%\RobloxLive\taskbar.json` and put back:
 

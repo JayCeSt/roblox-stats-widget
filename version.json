@@ -1,6 +1,6 @@
 {
-  "version": "1.9.1",
+  "version": "1.10.0",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "1910ddb1024e761c2cc6c6b313cd59fc58c109f161889ca2f733db8d69822e75",
-  "notes": "Pasek zadań: pasek Windows nie wysuwa się już po najechaniu myszą, nasz stoi na samym dole ekranu i chowa się w grach na cały ekran."
+  "sha256": "47c67d522275a10f8964c4be3afa9be36d5ed1518ed4cd8563284d417e87d17d",
+  "notes": "Revamp: pasek grupuje okna jednej aplikacji, ma głośność (kółko myszy) i baterię, sam wraca na dół po zmianie rozdzielczości; liczby graczy zmieniają się płynnie, a wyspa miga na zielono albo czerwono przy zmianie; kafelki bez klucza API mają przycisk Dodaj klucz API."
 }

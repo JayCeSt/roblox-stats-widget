@@ -123,7 +123,7 @@ Log "start port=$port"
 
 $http = New-Object System.Net.Http.HttpClient
 $http.Timeout = [TimeSpan]::FromSeconds(25)
-$AppVersion = '1.9.1'
+$AppVersion = '1.10.0'
 $http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
 $allowedHosts = @('apis.roblox.com', 'games.roblox.com', 'thumbnails.roblox.com')
 $script:pending = New-Object System.Collections.ArrayList
@@ -1083,6 +1083,8 @@ function Tend-Bar {
   $full = [RLTaskbar]::FullscreenFg($s1, $s2, $sb.Left, $sb.Top, $sb.Right, $sb.Bottom)
   if ($full -and $b.Visible) { $b.Hide() }
   elseif (-not $full -and -not $b.Visible -and $script:barHidden) { $b.Show(); Place-Bar 0 }
+  # zmiana rozdzielczości albo skalowania: pasek wraca na sam dół
+  elseif ($b.Visible -and ($b.Bounds.Bottom -ne $sb.Bottom -or $b.Bounds.Width -ne $sb.Width -or $b.Bounds.Left -ne $sb.Left)) { Place-Bar 0 }
 }
 function Get-BarState {
   $self1 = 0L; $self2 = 0L

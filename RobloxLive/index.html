@@ -54,6 +54,18 @@ header{display:flex;align-items:center;gap:11px;padding:6px 4px 2px}
 .tile b{font-size:22px;font-weight:600;letter-spacing:-.02em}
 .tile i{font-style:normal;color:var(--faint);font-size:13px;margin-left:5px}
 h2{font-size:13px;font-weight:600;color:var(--mute);margin:8px 6px 0;letter-spacing:.01em}
+.bump{animation:bump .6s ease;display:inline-block}
+@keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
+#isP.up .pdot{background:#34d399;box-shadow:0 0 0 4px rgba(52,211,153,.35)}#isP.dn .pdot{background:#f87171;box-shadow:0 0 0 4px rgba(248,113,113,.3)}
+.bapp.multi i{width:10px;margin-left:-5px}.bapp.multi.act i{width:18px;margin-left:-9px}
+.bvol{display:flex;align-items:center;gap:4px;height:34px;padding:0 8px;border:0;border-radius:10px;background:transparent;color:#fff;cursor:pointer;font:inherit;font-size:11.5px;font-variant-numeric:tabular-nums}
+.bvol:hover{background:rgba(255,255,255,.09)}.bvol svg{width:18px;height:18px;fill:currentColor}
+.bvol .xm{display:none}.bvol.off .wv{display:none}.bvol.off .xm{display:inline}.bvol.off{color:#fca5a5}
+.bbat{display:flex;align-items:center;gap:4px;font-size:11.5px;font-variant-numeric:tabular-nums;padding:0 4px}
+.bbat i{position:relative;width:20px;height:10px;border:1.5px solid rgba(255,255,255,.75);border-radius:3px;display:block}
+.bbat i::after{content:"";position:absolute;right:-4px;top:2px;width:2px;height:4px;border-radius:0 1px 1px 0;background:rgba(255,255,255,.75)}
+.bbat i b{position:absolute;left:1px;top:1px;bottom:1px;border-radius:1px;background:#fff;width:var(--l,50%)}
+.bbat.low i b{background:#f87171}.bbat.chg i b{background:#34d399}
 .khint2{font-size:12px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gbar{height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:7px}
 .gbar span{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#34d399,#a7f3d0);transition:width .6s ease}
@@ -246,7 +258,7 @@ footer:hover{color:var(--mute)}
 .panel.sz-S #hrs{height:48px}
 .hourly{display:flex;flex-direction:column}
 #hrs{flex:1 1 auto;min-height:48px}
-.khint{display:none;font-size:11px;color:var(--faint);margin-top:2px}
+.khint{display:none;font:inherit;font-size:11.5px;font-weight:600;color:#93c5fd;margin-top:3px;padding:0;border:0;background:none;cursor:pointer;text-align:left}.khint:hover{text-decoration:underline}.khint::after{content:" →"}
 body.nokey .khint{display:block}
 body.nokey .tile .minibars{display:none}
 .funp{padding:12px 14px;border-radius:18px;display:flex;flex-direction:column;gap:8px}
@@ -556,10 +568,10 @@ body.barview>*:not(#bar):not(script){display:none!important}
       <div class="dch"><span class="kbig"><svg viewBox="0 0 24 24"><path d="M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.5 1a15.4 15.4 0 0 0-5.4 0l-.5-1a16.6 16.6 0 0 0-4.1 1.3C2.1 9.1 1.4 12.9 1.7 16.6A16.8 16.8 0 0 0 6.8 19l1.1-1.7a10.8 10.8 0 0 1-1.7-.8l.4-.3a11.9 11.9 0 0 0 10.8 0l.4.3a10.8 10.8 0 0 1-1.7.8l1.1 1.7a16.7 16.7 0 0 0 5.1-2.4c.4-4.3-.7-8.1-3-11.3zM8.7 14.4c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2z"/></svg></span><div class="dmeta"><b id="dcName"></b><span id="dcSub"></span></div><span class="dtime" id="dcTime"></span></div>
       <div class="ipeople" id="dcPeople"></div>
     </section>
-    <div class="panel tile glass" data-w="dau"><small id="dauL">Gracze dziennie</small><b id="dau">–</b><span class="khint">Potrzebny klucz API</span><div class="minibars" id="dauBars"></div></div>
-    <div class="panel tile glass" data-w="rev"><small id="revL">Robux</small><b id="rev">–</b><span class="khint">Potrzebny klucz API</span><div class="minibars" id="revBars"></div></div>
-    <div class="panel tile glass" data-w="d1"><small id="d1L">Retencja D1</small><b id="d1">–</b><span class="khint">Potrzebny klucz API</span></div>
-    <div class="panel tile glass" data-w="sess"><small id="sessL">Śr. sesja</small><b id="sess">–</b><span class="khint">Potrzebny klucz API</span></div>
+    <div class="panel tile glass" data-w="dau"><small id="dauL">Gracze dziennie</small><b id="dau">–</b><button class="khint" type="button">Dodaj klucz API</button><div class="minibars" id="dauBars"></div></div>
+    <div class="panel tile glass" data-w="rev"><small id="revL">Robux</small><b id="rev">–</b><button class="khint" type="button">Dodaj klucz API</button><div class="minibars" id="revBars"></div></div>
+    <div class="panel tile glass" data-w="d1"><small id="d1L">Retencja D1</small><b id="d1">–</b><button class="khint" type="button">Dodaj klucz API</button></div>
+    <div class="panel tile glass" data-w="sess"><small id="sessL">Śr. sesja</small><b id="sess">–</b><button class="khint" type="button">Dodaj klucz API</button></div>
     <section class="panel funp glass" data-w="funnel">
       <div class="ch"><b id="funTitle">Lejek</b></div>
       <div class="fun" id="fun"><div class="note">Dodaj klucz API w ustawieniach, żeby zobaczyć lejki.</div></div>
@@ -741,6 +753,8 @@ body.barview>*:not(#bar):not(script){display:none!important}
     <div class="bmus hidden" id="bMus"><img id="bMArt" alt=""><span class="bmt"><b id="bMT"></b><span id="bMA"></span></span><button class="bb sm" id="bMPlay" aria-label="Odtwarzaj lub pauza"><svg viewBox="0 0 24 24" id="bPlayIco"><path d="M8 5.5v13l11-6.5z"/></svg></button></div>
     <div class="bcall hidden" id="bCall"><span class="kdot"><svg viewBox="0 0 24 24"><path d="M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.5 1a15.4 15.4 0 0 0-5.4 0l-.5-1a16.6 16.6 0 0 0-4.1 1.3C2.1 9.1 1.4 12.9 1.7 16.6A16.8 16.8 0 0 0 6.8 19l1.1-1.7a10.8 10.8 0 0 1-1.7-.8l.4-.3a11.9 11.9 0 0 0 10.8 0l.4.3a10.8 10.8 0 0 1-1.7.8l1.1 1.7a16.7 16.7 0 0 0 5.1-2.4c.4-4.3-.7-8.1-3-11.3z"/></svg></span><b id="bCallT"></b></div>
     <button class="bb" id="bQuick" title="Szybkie ustawienia (Wi-Fi, dźwięk)" aria-label="Szybkie ustawienia"><svg viewBox="0 0 24 24"><path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.2a9.5 9.5 0 0 1 13 0M8.6 15.4a5 5 0 0 1 6.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="18.6" r="1.4"/></svg></button>
+    <button class="bvol" id="bVol" title="Głośność"><svg viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="wv" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path class="xm" d="M16 9.5l5 5M21 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="bVolN"></span></button>
+    <span class="bbat hidden" id="bBat"><i><b></b></i><span id="bBatN"></span></span>
     <button class="bclock" id="bClock" title="Powiadomienia i kalendarz"><b id="bTime"></b><span id="bDate"></span></button>
     <button class="bdesk" id="bDesk" title="Pokaż pulpit" aria-label="Pokaż pulpit"></button>
   </div>
@@ -992,6 +1006,10 @@ const EN = {
   "{0} dzwoni": "{0} is calling",
   "Ogólny": "General",
   "Ty": "You",
+  "Dodaj klucz API": "Add an API key",
+  "Głośność {0}% · kółko myszy zmienia, klik wycisza": "Volume {0}% · scroll to change, click to mute",
+  "Ładowanie, {0}%": "Charging, {0}%",
+  "Bateria {0}%": "Battery {0}%",
   "Szukaj": "Search",
   "Pokaż albo schowaj widget": "Show or hide the widget",
   "Szybkie ustawienia (Wi-Fi, dźwięk)": "Quick settings (Wi-Fi, sound)",
@@ -1175,6 +1193,22 @@ async function refresh() {
     busy = false; $('btnRefresh').classList.remove('spin');
   }
 }
+// płynna zmiana liczby (gracze): odlicza od poprzedniej wartości do nowej
+function tween(el, to, fmt, ms = 650) {
+  if (!el) return;
+  const from = Number(el.dataset.v);
+  el.dataset.v = to;
+  if (!isFinite(from) || from === to || document.hidden || Math.abs(to - from) > 100000) { el.textContent = fmt(to); return; }
+  const t0 = performance.now();
+  cancelAnimationFrame(el._tw);
+  const step = now => {
+    const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = fmt(Math.round(from + (to - from) * e));
+    if (k < 1) el._tw = requestAnimationFrame(step);
+  };
+  el._tw = requestAnimationFrame(step);
+  el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+}
 // ---------- alarmy gry: skoki graczy, rekord, cel, podsumowanie dnia ----------
 const alertSeen = {up: 0, dn: 0, rec: 0};
 const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
@@ -1292,7 +1326,7 @@ function render(g, vote) {
   const name = String(g.name || '').replace(/^\s*\[[^\]]*\]\s*/, '') || g.name;
   $('gname').textContent = name; $('gname').title = name;
   $('gcreator').textContent = (g.creator && g.creator.name ? g.creator.name : '') + (g.genre ? ' · ' + g.genre : '');
-  $('playing').textContent = nf.format(g.playing || 0);
+  tween($('playing'), g.playing || 0, v => nf.format(v));
   $('visits').textContent = cf.format(g.visits || 0);
   $('favs').textContent = cf.format(g.favoritedCount || 0);
   $('maxp').textContent = g.maxPlayers ? nf.format(g.maxPlayers) : '–';
@@ -1827,7 +1861,9 @@ function islandPlayers() {
   const isl = $('island'), on = plOn(), was = isl.classList.contains('pl');
   if (game) {
     const n = game.playing || 0;
-    $('isPn').textContent = n < 10000 ? nf.format(n) : cf.format(n);
+    const was = Number($('isPn').dataset.v);
+    tween($('isPn'), n, v => v < 10000 ? nf.format(v) : cf.format(v));
+    if (isFinite(was) && was !== n) { const pp = $('isP'); pp.classList.remove('up', 'dn'); pp.classList.add(n > was ? 'up' : 'dn'); clearTimeout(pp._t); pp._t = setTimeout(() => pp.classList.remove('up', 'dn'), 4000); }
     $('isP').title = n === 1 ? T('1 gracz teraz') : T('{0} graczy teraz', nf.format(n));
   }
   isl.classList.toggle('pl', on);
@@ -2477,6 +2513,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('contextmenu', e => { if (!e.target.closest('input')) e.preventDefault(); });
 $('btnClose').onclick = $('btnCancel').onclick = () => $('sheet').classList.remove('on');
 $('btnSave').onclick = saveSettings;
+for (const k of document.querySelectorAll('.khint')) k.onclick = ev => { ev.stopPropagation(); if (editing) return; openSettings().then(() => setTimeout(() => $('inKey').focus(), 250)); };
 $('inGame').addEventListener('input', gameHint);
 $('inGame').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveSettings(); } });
 $('btnPaste').onclick = async () => {
@@ -2506,15 +2543,18 @@ async function barApps() {
     const r = await api('/bar/state');
     const wins = (r && r.wins) || [], pins = (r && r.pins) || [];
     const norm = p => String(p || '').toLowerCase();
-    const items = [];
-    const used = new Set();
+    // okna jednej aplikacji na jednej ikonie, jak w Windows; kolejność jak na liście okien
+    const gkey = w => w.exe && !/applicationframehost\.exe$/i.test(w.exe) ? 'x' + norm(w.exe) : 'w' + w.h;
+    const groups = new Map();
+    for (const w of wins) { const k = gkey(w); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(w); }
+    const items = [], used = new Set();
     for (const p of pins) {
-      const ws = wins.filter(w => p.target && norm(w.exe) === norm(p.target));
-      ws.forEach(w => used.add(w.h));
-      items.push({key: 'p' + p.i, pin: p, win: ws[0] || null, act: ws.some(w => w.fg), title: ws[0] ? ws[0].t : p.n, k: (ws[0] && ws[0].k) || p.k});
+      const k = p.target ? 'x' + norm(p.target) : null, ws = (k && groups.get(k)) || [];
+      if (k && ws.length) used.add(k);
+      items.push({key: 'p' + p.i, pin: p, wins: ws, act: ws.some(w => w.fg), title: ws[0] ? ws[0].t : p.n, k: (ws[0] && ws[0].k) || p.k});
     }
-    for (const w of wins) if (!used.has(w.h)) items.push({key: 'w' + w.h, win: w, act: w.fg, title: w.t, k: w.k});
-    const sig = items.map(i => i.key + ':' + (i.k || '') + ':' + (i.win ? 1 : 0)).join('|');
+    for (const [k, ws] of groups) if (!used.has(k)) items.push({key: k, wins: ws, act: ws.some(w => w.fg), title: ws[0].t, k: ws[0].k});
+    const sig = items.map(i => i.key + ':' + (i.k || '') + ':' + i.wins.length).join('|');
     const box = $('bApps');
     if (sig !== barSig) {
       barSig = sig; box.innerHTML = '';
@@ -2526,11 +2566,19 @@ async function barApps() {
         box.append(b);
       }
     }
-    for (const it of items) {
-      const b = box.querySelector('[data-key="' + it.key + '"]'); if (!b) continue;
-      b.title = it.title || ''; b.classList.toggle('run', !!it.win); b.classList.toggle('act', !!it.act);
-      b.onclick = () => { if (it.win) api('/bar/act', {h: it.win.h}).then(() => setTimeout(barApps, 150)); else if (it.pin) api('/bar/launch', {i: it.pin.i}); };
-    }
+    items.forEach((it, idx) => {
+      const b = box.children[idx]; if (!b) return;
+      const n = it.wins.length;
+      b.title = n > 1 ? it.wins.map(w => w.t).slice(0, 6).join('\n') : (it.title || '');
+      b.classList.toggle('run', n > 0); b.classList.toggle('multi', n > 1); b.classList.toggle('act', !!it.act);
+      b.onclick = () => {
+        if (!n) { if (it.pin) api('/bar/launch', {i: it.pin.i}); return; }
+        // kilka okien: kolejne kliknięcia przełączają między nimi
+        const fi = it.wins.findIndex(w => w.fg);
+        const w = n > 1 && fi >= 0 ? it.wins[(fi + 1) % n] : it.wins[0];
+        api('/bar/act', {h: w.h}).then(() => setTimeout(barApps, 150));
+      };
+    });
   } catch {}
 }
 async function barStats() {
@@ -2546,9 +2594,9 @@ async function barStats() {
     const g = await getJSON('https://games.roblox.com/v1/games?universeIds=' + barUni);
     const d = g && g.data && g.data[0]; if (!d) return;
     const p = d.playing || 0;
-    $('bGN').textContent = nf.format(p);
+    tween($('bGN'), p, v => nf.format(v));
     $('bGame').title = String(d.name || '') + ' · ' + (p === 1 ? T('1 gracz teraz') : T('{0} graczy teraz', nf.format(p)));
-    if (barGame != null && p !== barGame) { const c = $('bGC'); c.textContent = (p > barGame ? '+' : '−') + nf.format(Math.abs(p - barGame)); c.className = p > barGame ? 'up' : 'dn'; }
+    if (barGame != null && p !== barGame) { const c = $('bGC'); c.textContent = (p > barGame ? '+' : '−') + nf.format(Math.abs(p - barGame)); c.className = p > barGame ? 'up' : 'dn'; clearTimeout(c._t); c._t = setTimeout(() => { c.textContent = ''; }, 20000); }
     barGame = p;
   } catch {}
 }
@@ -2574,7 +2622,29 @@ async function barCall() {
     else barCallT = 0;
   } catch {}
 }
-let barCallT = 0;
+let barCallT = 0, barVolM = false, barVolT = null;
+async function barVol(set) {
+  try {
+    const r = await api('/volume', set);
+    if (!r || !r.ok) { $('bVol').classList.add('hidden'); return; }
+    barVolM = !!r.mute; $('bVol').classList.toggle('off', barVolM);
+    $('bVolN').textContent = r.vol + '%'; $('bVol').title = T('Głośność {0}% · kółko myszy zmienia, klik wycisza', r.vol);
+  } catch {}
+}
+function barBattery() {
+  if (!navigator.getBattery) return;
+  navigator.getBattery().then(b => {
+    const show = () => {
+      const desk = b.charging && b.level >= 1 && b.dischargingTime === Infinity && b.chargingTime === 0;
+      $('bBat').classList.toggle('hidden', desk);
+      const pc = Math.round(b.level * 100);
+      $('bBatN').textContent = pc + '%'; $('bBat').querySelector('b').style.setProperty('--l', Math.max(4, pc) + '%');
+      $('bBat').classList.toggle('low', pc <= 20 && !b.charging); $('bBat').classList.toggle('chg', b.charging);
+      $('bBat').title = b.charging ? T('Ładowanie, {0}%', pc) : T('Bateria {0}%', pc);
+    };
+    show(); b.addEventListener('levelchange', show); b.addEventListener('chargingchange', show);
+  }).catch(() => {});
+}
 async function startBar() {
   document.body.classList.add('barview'); $('bar').classList.remove('hidden');
   try { cfg = {...DEF, ...(await api('/config'))}; } catch { cfg = {...DEF}; }
@@ -2590,6 +2660,14 @@ async function startBar() {
   barStats(); setInterval(barStats, 60000);
   barMusic(); setInterval(barMusic, 2500);
   barCall(); setInterval(barCall, 3000);
+  barVol(); setInterval(() => barVol(), 4000); barBattery();
+  $('bVol').onclick = () => barVol({mute: !barVolM});
+  $('bVol').addEventListener('wheel', e => {
+    e.preventDefault();
+    const cur = parseInt($('bVolN').textContent, 10) || 0, nv = Math.max(0, Math.min(100, cur + (e.deltaY < 0 ? 2 : -2)));
+    $('bVolN').textContent = nv + '%';
+    clearTimeout(barVolT); barVolT = setTimeout(() => barVol({vol: nv, mute: false}), 80);
+  }, {passive: false});
   setInterval(() => { if (barCallT) $('bCallT').textContent = fmtLong((Date.now() - barCallT) / 1000); }, 1000);
 }
 (async () => {

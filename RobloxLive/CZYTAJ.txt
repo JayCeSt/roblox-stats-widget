@@ -1,4 +1,4 @@
-﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.9.1)
+﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.10.0)
 
 Uruchomienie:
 1. Zamknij poprzednią wersję widgetu, jeśli jest otwarta.
@@ -29,7 +29,9 @@ Obsługa:
   Kliknij pigułkę (poza przyciskami), żeby wrócić do całego widgetu. Widget pamięta, czy był wyspą.
 - Własny pasek zadań (Ustawienia > Pasek zadań, domyślnie wyłączony): szklany pasek na dole ekranu z przyciskiem
   Start, wyszukiwaniem, liczbą graczy w Twojej grze (kliknięcie pokazuje albo chowa widget), przypiętymi i otwartymi
-  aplikacjami, muzyką, rozmową na Discordzie, szybkimi ustawieniami (Wi-Fi, dźwięk), zegarem i "pokaż pulpit".
+  aplikacjami, muzyką, rozmową na Discordzie, szybkimi ustawieniami (Wi-Fi, dźwięk), głośnością (kółko myszy
+  zmienia, klik wycisza), baterią w laptopie, zegarem i "pokaż pulpit". Okna jednej aplikacji są na jednej ikonie;
+  kolejne kliknięcia przełączają między nimi.
   Gdy jest włączony, pasek Windows się chowa i nie wysuwa po najechaniu myszą, a nasz stoi dokładnie w jego miejscu.
   W grach i filmach na cały ekran nasz pasek też się chowa. Pasek Windows wraca sam:
     * po wyłączeniu tej opcji w ustawieniach,
