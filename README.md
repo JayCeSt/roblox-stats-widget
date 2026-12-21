@@ -45,6 +45,14 @@ With an Open Cloud API key, the hourly chart is filled straight away from Roblox
 
 Create an Open Cloud API key in the Creator Hub with the `universe.analytics:read` permission and add your experience to it. Paste it in the widget's settings. Funnels appear once your game logs funnel steps with `AnalyticsService:LogOnboardingFunnelStepEvent` or `LogFunnelStepEvent`.
 
+## More tiles and tools
+
+- **Last 7 days:** peak players for each day, from the history the widget keeps (up to 35 days), plus the best day of the last 30.
+- **Servers:** how many public servers are running now, the average players per server and how many are full (first 100 servers).
+- **Shortcuts:** open the game page, its Creator Hub overview or its analytics in your browser.
+- **CSV export:** Settings > Game > *Save the game's history to a CSV file* puts a file on your desktop that opens in Excel.
+- **Alert sound and Do not disturb:** in Settings > Game alerts.
+
 ## Custom taskbar (optional, off by default)
 
 Turn on **Custom taskbar** in Settings and a glass bar replaces the Windows taskbar at the bottom of the main screen: Start, search, your game's live player count (click it to show or hide the widget), pinned and open apps (windows of one app share an icon, click again to cycle), the song that is playing, your Discord call, quick settings (Wi-Fi, sound), volume (scroll to change, click to mute), battery on laptops, the clock and "show desktop". It sits exactly where the Windows taskbar was, so maximized windows stop above it, and it hides during full-screen games and videos.

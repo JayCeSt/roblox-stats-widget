@@ -123,7 +123,7 @@ Log "start port=$port"
 
 $http = New-Object System.Net.Http.HttpClient
 $http.Timeout = [TimeSpan]::FromSeconds(25)
-$AppVersion = '1.10.0'
+$AppVersion = '1.11.0'
 $http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
 $allowedHosts = @('apis.roblox.com', 'games.roblox.com', 'thumbnails.roblox.com')
 $script:pending = New-Object System.Collections.ArrayList
@@ -489,6 +489,36 @@ public static class RLTaskbar {
     keybd_event(0x5B, 0, 0, UIntPtr.Zero);
     if (letter != 0) { keybd_event(letter, 0, 0, UIntPtr.Zero); keybd_event(letter, 0, 2, UIntPtr.Zero); }
     keybd_event(0x5B, 0, 2, UIntPtr.Zero);
+  }
+}
+
+// Historia dzienna z pliku CSV (czas,gracze,wizyty,...): szczyt, średnia i wizyty dla każdego dnia
+public static class RLStats {
+  public static string Daily(string path, int offsetMin, int days) {
+    SortedDictionary<long, long[]> d = new SortedDictionary<long, long[]>();   // dzień -> [szczyt, czasSzczytu, suma, n, wizytyMin, wizytyMax]
+    try {
+      if (File.Exists(path)) {
+        long cut = (long)(DateTime.UtcNow.AddDays(-days - 1) - new DateTime(1970, 1, 1)).TotalMilliseconds;
+        foreach (string line in File.ReadLines(path)) {
+          string[] c = line.Split(',');
+          long tm, p; if (c.Length < 2 || !long.TryParse(c[0], out tm) || !long.TryParse(c[1], out p) || tm < cut) continue;
+          long local = tm - (long)offsetMin * 60000L, day = (long)Math.Floor(local / 86400000.0);
+          long[] a; if (!d.TryGetValue(day, out a)) { a = new long[] { -1, 0, 0, 0, -1, -1 }; d[day] = a; }
+          if (p > a[0]) { a[0] = p; a[1] = tm; }
+          a[2] += p; a[3]++;
+          long v; if (c.Length > 2 && long.TryParse(c[2], out v)) { if (a[4] < 0 || v < a[4]) a[4] = v; if (v > a[5]) a[5] = v; }
+        }
+      }
+    } catch { }
+    List<object> o = new List<object>();
+    foreach (KeyValuePair<long, long[]> kv in d) {
+      Dictionary<string, object> r = new Dictionary<string, object>();
+      r["day"] = kv.Key; r["peak"] = kv.Value[0]; r["peakT"] = kv.Value[1];
+      r["avg"] = kv.Value[3] > 0 ? (long)Math.Round((double)kv.Value[2] / kv.Value[3]) : 0; r["n"] = kv.Value[3];
+      r["visits"] = kv.Value[4] >= 0 && kv.Value[5] >= kv.Value[4] ? kv.Value[5] - kv.Value[4] : -1;
+      o.Add(r);
+    }
+    return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(o);
   }
 }
 
@@ -2062,6 +2092,39 @@ function Handle($ctx) {
       SendJson $ctx @{ ok = [bool]$lp }
     }
     '/bar/widget' { if ($script:form.Visible -and $script:form.WindowState -ne 'Minimized') { Hide-Widget } else { Show-Widget }; SendJson $ctx @{ ok = $true } }
+    '/history/daily' {
+      $u = [string]$req.QueryString['u']
+      if ($u -notmatch '^\d{1,20}$' -or -not (Ensure-Extra)) { SendJson $ctx @{ days = @() }; return }
+      $off = 0; [void][int]::TryParse([string]$req.QueryString['tz'], [ref]$off)
+      SendJson $ctx ('{"days":' + [RLStats]::Daily((Join-Path $histDir "$u.csv"), $off, 35) + '}')
+    }
+    '/export' {
+      # historia gry do pliku CSV na pulpicie (czas lokalny, gracze, wizyty, ulubione, łapki)
+      $u = [string]$body.u
+      if ($u -notmatch '^\d{1,20}$') { SendJson $ctx @{ ok = $false; error = 'bad universe' } 400; return }
+      $src = Join-Path $histDir "$u.csv"
+      if (-not (Test-Path $src)) { SendJson $ctx @{ ok = $false; error = (Tx 'Nie ma jeszcze zapisanej historii tej gry.' 'There is no saved history for this game yet.') }; return }
+      $name = ([string]$body.name) -replace '[^\w\- ]', '' ; if (-not $name) { $name = $u }
+      if ($name.Length -gt 40) { $name = $name.Substring(0, 40) }
+      $dest = Join-Path ([Environment]::GetFolderPath('Desktop')) ('RobloxLive ' + $name.Trim() + ' ' + (Get-Date).ToString('yyyy-MM-dd') + '.csv')
+      $sb = New-Object Text.StringBuilder
+      [void]$sb.AppendLine((Tx 'czas;gracze;wizyty;ulubione;lapki_w_gore;lapki_w_dol' 'time;players;visits;favorites;likes;dislikes'))
+      foreach ($line in [IO.File]::ReadAllLines($src)) {
+        $c = $line.Split(','); $tm = 0L
+        if ($c.Length -lt 2 -or -not [int64]::TryParse($c[0], [ref]$tm)) { continue }
+        $loc = [DateTimeOffset]::FromUnixTimeMilliseconds($tm).ToLocalTime().ToString('yyyy-MM-dd HH:mm:ss')
+        $rest = @($c | Select-Object -Skip 1 -First 5)
+        [void]$sb.AppendLine($loc + ';' + ($rest -join ';'))
+      }
+      [IO.File]::WriteAllText($dest, $sb.ToString(), (New-Object Text.UTF8Encoding($true)))
+      try { Start-Process -FilePath 'explorer.exe' -ArgumentList ('/select,"' + $dest + '"') } catch {}
+      SendJson $ctx @{ ok = $true; file = (Split-Path $dest -Leaf) }
+    }
+    '/open' {
+      # tylko strony Roblox, otwierane w zwykłej przeglądarce
+      $ou = [string]$body.url
+      if ($ou -match '^https://(www\.)?(roblox\.com|create\.roblox\.com)/[\w/\-\.\?=&%]*$') { try { Start-Process $ou } catch {} ; SendJson $ctx @{ ok = $true } } else { SendJson $ctx @{ ok = $false } 400 }
+    }
     '/discord/stop' {
       if (Ensure-Extra) { [RLDiscord]::Stop([bool]$body.forget) }
       SendJson $ctx @{ ok = $true }

@@ -1,6 +1,6 @@
 {
-  "version": "1.10.0",
+  "version": "1.11.0",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "47c67d522275a10f8964c4be3afa9be36d5ed1518ed4cd8563284d417e87d17d",
-  "notes": "Revamp: pasek grupuje okna jednej aplikacji, ma głośność (kółko myszy) i baterię, sam wraca na dół po zmianie rozdzielczości; liczby graczy zmieniają się płynnie, a wyspa miga na zielono albo czerwono przy zmianie; kafelki bez klucza API mają przycisk Dodaj klucz API."
+  "sha256": "73a017cb2ea55117efdb4a5ef01ce456d1960994d6c0a07e4304f2ff1ca92237",
+  "notes": "Nowe kafelki: Ostatnie 7 dni, Serwery i Skróty (strona gry, Creator Hub, analityka). Zapis historii gry do pliku CSV, dźwięk przy alarmach i tryb Nie przeszkadzać."
 }

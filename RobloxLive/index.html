@@ -54,6 +54,20 @@ header{display:flex;align-items:center;gap:11px;padding:6px 4px 2px}
 .tile b{font-size:22px;font-weight:600;letter-spacing:-.02em}
 .tile i{font-style:normal;color:var(--faint);font-size:13px;margin-left:5px}
 h2{font-size:13px;font-weight:600;color:var(--mute);margin:8px 6px 0;letter-spacing:.01em}
+.links .lks{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.lk{border:0;border-radius:9px;padding:5px 9px;font:inherit;font-size:12px;font-weight:600;color:var(--ink);background:rgba(255,255,255,.1);cursor:pointer}
+.lk:hover{background:rgba(255,255,255,.17)}
+.days{padding:12px 14px 10px;border-radius:18px;display:flex;flex-direction:column;gap:6px}
+.days .ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:var(--mute);white-space:nowrap}
+.days .ch b{color:var(--ink);font-weight:600}
+.dbars{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;align-items:end;height:74px}
+.dbar{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:100%;min-width:0}
+.dbar i{display:block;width:100%;max-width:34px;border-radius:6px 6px 3px 3px;background:rgba(255,255,255,.4);min-height:3px;transition:height .5s ease}
+.dbar.today i{background:linear-gradient(180deg,#ff9a76,#ff7a59)}
+.dbar.best i{background:linear-gradient(180deg,#fde68a,#f59e0b)}
+.dbar b{font-size:10.5px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.dbar span{font-size:10.5px;color:var(--faint)}
+.dsrc{font-size:11.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bump{animation:bump .6s ease;display:inline-block}
 @keyframes bump{0%{transform:scale(1)}35%{transform:scale(1.18)}100%{transform:scale(1)}}
 #isP.up .pdot{background:#34d399;box-shadow:0 0 0 4px rgba(52,211,153,.35)}#isP.dn .pdot{background:#f87171;box-shadow:0 0 0 4px rgba(248,113,113,.3)}
@@ -544,6 +558,13 @@ body.barview>*:not(#bar):not(script){display:none!important}
     <div class="panel tile glass" data-w="favs"><small>Ulubione</small><b id="favs">–</b><span class="chg" id="favsC"></span></div>
     <div class="panel tile glass" data-w="likes"><small>Polubienia</small><b id="likes">–</b><i id="votes"></i><span class="chg" id="likesC"></span></div>
     <div class="panel tile glass" data-w="maxp"><small>Na serwer</small><b id="maxp">–</b></div>
+    <div class="panel tile glass" data-w="servers"><small>Serwery</small><b id="srvV">–</b><span class="khint2" id="srvD"></span></div>
+    <div class="panel tile glass links" data-w="links"><small>Skróty</small><div class="lks"><button class="lk" id="lkGame" type="button">Strona gry</button><button class="lk" id="lkHub" type="button">Creator Hub</button><button class="lk" id="lkAna" type="button">Analityka</button></div></div>
+    <section class="panel days glass" data-w="days" id="days">
+      <div class="ch"><b>Ostatnie 7 dni</b><span id="dyNote"></span></div>
+      <div class="dbars" id="dyBars"></div>
+      <div class="dsrc" id="dyBest"></div>
+    </section>
     <div class="panel tile glass" data-w="rec"><small>Rekord graczy</small><b id="recV">–</b><span class="khint2" id="recD"></span></div>
     <div class="panel tile glass" data-w="goal"><small id="goalL">Cel graczy</small><b id="goalV">–</b><div class="gbar"><span id="goalF"></span></div></div>
     <section class="panel games glass" data-w="games" id="games" aria-label="Moje gry">
@@ -606,6 +627,7 @@ body.barview>*:not(#bar):not(script){display:none!important}
     <div class="inrow"><input type="text" id="inGame" placeholder="Link do gry albo place id" autocomplete="off" spellcheck="false"><button class="btn sm2" id="btnPaste" type="button">Wklej</button></div>
     <div class="hint">Na przykład https://www.roblox.com/games/123456789/Nazwa-gry</div>
     <div class="chips" id="recent"></div>
+    <button class="btn" id="btnExport" type="button" style="margin-top:6px">Zapisz historię gry do pliku CSV</button>
   </div>
 
   <div class="grp glass">
@@ -651,6 +673,8 @@ body.barview>*:not(#bar):not(script){display:none!important}
     <span class="lbl">Alarmy gry</span>
     <label class="sw"><span>Skoki i spadki graczy, nowy rekord</span><input type="checkbox" id="inAlerts"><span class="tr"></span></label>
     <label class="sw" style="margin-top:4px"><span>Podsumowanie dnia o 21:00</span><input type="checkbox" id="inDaySum"><span class="tr"></span></label>
+    <label class="sw" style="margin-top:4px"><span>Dźwięk przy alarmach</span><input type="checkbox" id="inSound"><span class="tr"></span></label>
+    <label class="sw" style="margin-top:4px"><span>Nie przeszkadzać (bez powiadomień i alarmów)</span><input type="checkbox" id="inDnd"><span class="tr"></span></label>
     <label for="inGoal" style="margin-top:6px">Cel graczy</label>
     <input type="text" id="inGoal" placeholder="Na przykład 1000" autocomplete="off" inputmode="numeric">
     <div class="hint">Gdy gra dojdzie do celu, wyspa da znać. Alarmy pokazują się na wyspie albo u góry widgetu.</div>
@@ -1006,6 +1030,26 @@ const EN = {
   "{0} dzwoni": "{0} is calling",
   "Ogólny": "General",
   "Ty": "You",
+  "Serwery": "Servers",
+  "Skróty": "Shortcuts",
+  "Strona gry": "Game page",
+  "Analityka": "Analytics",
+  "Ostatnie 7 dni": "Last 7 days",
+  "Szczyt graczy każdego dnia i najlepszy dzień z 30 dni": "Peak players each day and the best day of the last 30",
+  "Ile serwerów jest teraz i jak są pełne": "How many servers are up and how full they are",
+  "Strona gry, Creator Hub i analityka w przeglądarce": "Game page, Creator Hub and analytics in your browser",
+  "Zapisz historię gry do pliku CSV": "Save the game's history to a CSV file",
+  "Dźwięk przy alarmach": "Sound for alerts",
+  "Nie przeszkadzać (bez powiadomień i alarmów)": "Do not disturb (no notifications or alerts)",
+  "Szczyt {0}, średnio {1}": "Peak {0}, average {1}",
+  "widget zapisuje od {0} dni": "recording for {0} days",
+  "Najlepszy dzień z 30: {0}, szczyt {1}": "Best of 30 days: {0}, peak {1}",
+  "śr. {0}/{1} · pełne {2}": "avg {0}/{1} · {2} full",
+  "nikt teraz nie gra": "nobody is playing",
+  "Roblox nie podał serwerów": "Roblox didn't return servers",
+  "Najpierw wybierz grę.": "Pick a game first.",
+  "Zapisano na pulpicie: {0}": "Saved to your desktop: {0}",
+  "Nie ma jeszcze zapisanej historii tej gry.": "There is no saved history for this game yet.",
   "Dodaj klucz API": "Add an API key",
   "Głośność {0}% · kółko myszy zmienia, klik wycisza": "Volume {0}% · scroll to change, click to mute",
   "Ładowanie, {0}%": "Charging, {0}%",
@@ -1100,7 +1144,7 @@ function translateDom(root) {
   document.title = 'Roblox Live';
 }
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
-const DEF = {placeId: '', every: 60, apiKey: '', funnel: '', days: 7, onTop: false, music: true, games: [], layout: null, island: false, notif: 'off', notifHide: false, discordOn: false, lang: 'auto', bar: false, alerts: true, daySum: true, cc: true, goal: 0, rec: {}, sumDay: ''};
+const DEF = {placeId: '', every: 60, apiKey: '', funnel: '', days: 7, onTop: false, music: true, games: [], layout: null, island: false, notif: 'off', notifHide: false, discordOn: false, lang: 'auto', bar: false, alerts: true, daySum: true, cc: true, alertSound: false, dnd: false, goal: 0, rec: {}, sumDay: ''};
 let cfg = {...DEF}, universe = null, game = null, timer = null, anaTimer = null, busy = false;
 
 function parsePlace(s) {
@@ -1185,7 +1229,7 @@ async function refresh() {
     drawSpark(hist);
     showChanges();
     drawHourly();
-    refreshGames();
+    refreshGames(); refreshDays(); refreshServers();
     $('upd').textContent = T('Odświeżono {0}', new Date().toLocaleTimeString(LOC, {hour: '2-digit', minute: '2-digit', second: '2-digit'}));
   } catch (e) {
     $('upd').textContent = T('Błąd: {0}', niceErr(e));
@@ -1212,7 +1256,21 @@ function tween(el, to, fmt, ms = 650) {
 // ---------- alarmy gry: skoki graczy, rekord, cel, podsumowanie dnia ----------
 const alertSeen = {up: 0, dn: 0, rec: 0};
 const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+let audioCtx = null;
+function chime(tone) {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = tone === 'dn' ? [660, 440] : tone === 'rec' || tone === 'goal' ? [523, 659, 784] : [587, 880];
+    notes.forEach((f, i) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain(), t0 = audioCtx.currentTime + i * 0.13;
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.12, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.35);
+      o.start(t0); o.stop(t0 + 0.4);
+    });
+  } catch {}
+}
 function gameAlert(title, body, tone) {
+  if (cfg.alertSound && !cfg.dnd) chime(tone);
   pushNotif({app: $('gname').textContent || 'Roblox', kind: 'game', tone, title, body, icon: $('thumb').getAttribute('src') || ''});
 }
 function checkAlerts(g) {
@@ -1271,6 +1329,63 @@ function renderRecGoal(p) {
     $('goalF').style.width = pc + '%'; bar.classList.toggle('done', p >= goal);
   } else { $('goalL').textContent = T('Cel graczy'); $('goalV').textContent = '–'; $('goalF').style.width = '0'; $('goalV').title = T('Ustaw cel w ustawieniach'); }
 }
+// ---------- ostatnie 7 dni (z historii zapisanej przez widget, do 35 dni wstecz) ----------
+let daysAt = 0, daysFor = null;
+async function refreshDays(force) {
+  if (!universe || !isOn('days')) return;
+  if (!force && daysFor === universe && Date.now() - daysAt < 30 * 60e3) return;
+  daysAt = Date.now(); daysFor = universe;
+  try {
+    const r = await api('/history/daily?u=' + universe + '&tz=' + new Date().getTimezoneOffset());
+    const all = (r && r.days) || [];
+    const today = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
+    const by = {}; for (const d of all) by[d.day] = d;
+    const week = []; for (let k = 6; k >= 0; k--) week.push(by[today - k] || {day: today - k, peak: -1});
+    const max = Math.max(1, ...week.map(d => d.peak));
+    let best = null; for (const d of all) if (d.day > today - 30 && (!best || d.peak > best.peak)) best = d;
+    const box = $('dyBars'); box.innerHTML = '';
+    for (const d of week) {
+      const el = document.createElement('div'); el.className = 'dbar' + (d.day === today ? ' today' : '') + (best && d.day === best.day && d.peak > 0 ? ' best' : '');
+      const v = document.createElement('b'); v.textContent = d.peak >= 0 ? cf.format(d.peak) : '';
+      const bar = document.createElement('i'); bar.style.height = (d.peak > 0 ? Math.max(4, d.peak / max * 52) : 3) + 'px';
+      if (d.peak < 0) bar.style.opacity = '.25';
+      const lab = document.createElement('span'); lab.textContent = new Date(d.day * 864e5 + 12 * 36e5).toLocaleDateString(LOC, {weekday: 'short', timeZone: 'UTC'});
+      el.title = d.peak >= 0 ? T('Szczyt {0}, średnio {1}', nf.format(d.peak), nf.format(d.avg || 0)) + (d.visits > 0 ? ', ' + T('wizyty +{0}', nf.format(d.visits)) : '') : T('brak danych');
+      el.append(v, bar, lab); box.append(el);
+    }
+    const tracked = all.filter(d => d.day > today - 7 && d.n > 0).length;
+    $('dyNote').textContent = tracked < 7 ? T('widget zapisuje od {0} dni', tracked) : '';
+    $('dyBest').textContent = best && best.peak > 0 ? T('Najlepszy dzień z 30: {0}, szczyt {1}', new Date(best.day * 864e5 + 12 * 36e5).toLocaleDateString(LOC, {day: 'numeric', month: 'short', timeZone: 'UTC'}), nf.format(best.peak)) : '';
+  } catch {}
+}
+// ---------- serwery gry (publiczne, pierwsze 100) ----------
+let srvAt = 0, srvFor = null;
+async function refreshServers() {
+  if (!cfg.placeId || !isOn('servers')) return;
+  if (srvFor === cfg.placeId && Date.now() - srvAt < 5 * 60e3) return;
+  srvAt = Date.now(); srvFor = cfg.placeId;
+  try {
+    const r = await getJSON('https://games.roblox.com/v1/games/' + cfg.placeId + '/servers/Public?sortOrder=Desc&limit=100&excludeFullGames=false');
+    const list = (r && r.data) || [];
+    const n = list.length, more = !!(r && r.nextPageCursor);
+    const pl = list.reduce((a, x) => a + (x.playing || 0), 0), mx = list.length ? list[0].maxPlayers || 0 : 0;
+    const full = list.filter(x => x.maxPlayers && x.playing >= x.maxPlayers).length;
+    $('srvV').textContent = n ? nf.format(n) + (more ? '+' : '') : '0';
+    $('srvD').textContent = n ? T('śr. {0}/{1} · pełne {2}', (pl / n).toFixed(1), mx || '?', full) : T('nikt teraz nie gra');
+  } catch { $('srvD').textContent = T('Roblox nie podał serwerów'); }
+}
+// ---------- skróty do stron Roblox ----------
+function openRbx(u) { api('/open', {url: u}).catch(() => {}); }
+$('lkGame').onclick = () => { if (cfg.placeId) openRbx('https://www.roblox.com/games/' + cfg.placeId); };
+$('lkHub').onclick = () => openRbx(universe ? 'https://create.roblox.com/dashboard/creations/experiences/' + universe + '/overview' : 'https://create.roblox.com/dashboard/creations');
+$('lkAna').onclick = () => openRbx(universe ? 'https://create.roblox.com/dashboard/creations/experiences/' + universe + '/analytics/overview' : 'https://create.roblox.com/dashboard/creations');
+$('btnExport').onclick = async () => {
+  if (!universe) { $('setErr').textContent = T('Najpierw wybierz grę.'); return; }
+  try {
+    const r = await api('/export', {u: universe, name: $('gname').textContent});
+    $('setErr').textContent = r && r.ok ? T('Zapisano na pulpicie: {0}', r.file) : TE((r && r.error) || '');
+  } catch (e) { $('setErr').textContent = niceErr(e); }
+};
 // ---------- moje gry: gracze teraz we wszystkich grach z listy ----------
 let gmBusy = false;
 async function refreshGames() {
@@ -1978,6 +2093,7 @@ async function pollLive() {
 // połączenie przychodzące rozpoznajemy po treści powiadomienia
 const callKind = n => /dzwoni|is calling|incoming (voice |video )?call|połączenie przychodzące/i.test((n.title || '') + ' ' + (n.body || '')) ? 'call' : '';
 function pushNotif(n) {
+  if (cfg.dnd && !n.force) return;
   const key = (n.body || n.title || '').slice(0, 80);
   const now = Date.now();
   nRecent = nRecent.filter(x => now - x.t < 10000);
@@ -2141,8 +2257,8 @@ function runDiscordTest() {
   if (!islandOn && WV) enterIsland(false);
   const at = (ms, f) => testT.push(setTimeout(f, ms));
   const callChanged = () => { renderIsland(); renderCall(); if (islandOn) islandApply(320); };
-  at(900, () => pushNotif({app: 'Discord', title: 'Kuba', body: T('Wbijasz dziś na serwer?'), t: Date.now()}));
-  at(6800, () => pushNotif({app: 'Discord', kind: 'call', title: 'Kuba', body: T('{0} dzwoni', 'Kuba')}));
+  at(900, () => pushNotif({app: 'Discord', title: 'Kuba', body: T('Wbijasz dziś na serwer?'), t: Date.now(), force: true}));
+  at(6800, () => pushNotif({app: 'Discord', kind: 'call', title: 'Kuba', body: T('{0} dzwoni', 'Kuba'), force: true}));
   at(14600, () => {
     testCall = {id: 'test', name: T('Ogólny'), type: 2, guild: 'Roblox Live', guildId: '1', since: Date.now(),
       people: [{id: '', name: 'Kuba', speaking: true}, {id: '', name: myName() || T('Ty')}, {id: '', name: 'Ola', muted: true}]};
@@ -2225,6 +2341,9 @@ const WIDGETS = [
   {id: 'maxp', name: 'Graczy na serwer', desc: 'Limit z ustawień gry', def: 'S'},
   {id: 'rec', name: 'Rekord graczy', desc: 'Najwięcej graczy naraz, odkąd widget śledzi grę', def: 'S'},
   {id: 'goal', name: 'Cel graczy', desc: 'Postęp do celu z ustawień', def: 'S'},
+  {id: 'days', name: 'Ostatnie 7 dni', desc: 'Szczyt graczy każdego dnia i najlepszy dzień z 30 dni', def: 'L'},
+  {id: 'servers', name: 'Serwery', desc: 'Ile serwerów jest teraz i jak są pełne', def: 'S'},
+  {id: 'links', name: 'Skróty', desc: 'Strona gry, Creator Hub i analityka w przeglądarce', def: 'S'},
   {id: 'games', name: 'Moje gry', desc: 'Gracze teraz we wszystkich Twoich grach, kliknij, żeby przełączyć', def: 'L'},
   {id: 'hourly', name: 'Wykres godzinowy', desc: 'Gracze w ostatnich 24 h', def: 'L'},
   {id: 'music', name: 'Muzyka', desc: 'Co gra w Windows, z przyciskami', def: 'L'},
@@ -2408,7 +2527,7 @@ async function openSettings() {
   $('inKey').value = cfg.apiKey;
   segSet('lang', cfg.lang === 'pl' || cfg.lang === 'en' ? cfg.lang : 'auto');
   $('inCC').checked = cfg.cc !== false; $('inBar').checked = !!cfg.bar; $('inBar').disabled = !WV;
-  $('inAlerts').checked = cfg.alerts !== false; $('inDaySum').checked = cfg.daySum !== false;
+  $('inAlerts').checked = cfg.alerts !== false; $('inSound').checked = !!cfg.alertSound; $('inDnd').checked = !!cfg.dnd; $('inDaySum').checked = cfg.daySum !== false;
   $('inGoal').value = Number(cfg.goal) > 0 ? String(cfg.goal) : '';
   segSet('notif', cfg.notif || 'off'); $('inNHide').checked = !!cfg.notifHide;
   $('inDSecret').value = '';
@@ -2439,7 +2558,7 @@ async function saveSettings() {
   cfg.lang = segGet('lang') || 'auto';
   const barWas = !!cfg.bar; cfg.bar = $('inBar').checked && !!WV;
   cfg.cc = $('inCC').checked; $('island').classList.toggle('cc', cfg.cc !== false);
-  cfg.alerts = $('inAlerts').checked; cfg.daySum = $('inDaySum').checked;
+  cfg.alerts = $('inAlerts').checked; cfg.alertSound = $('inSound').checked; cfg.dnd = $('inDnd').checked; cfg.daySum = $('inDaySum').checked;
   const hadGoal = Number(cfg.goal) > 0;
   cfg.goal = Math.max(0, parseInt($('inGoal').value.replace(/[^\d]/g, ''), 10) || 0);
   if (!hadGoal && cfg.goal > 0) { const e = layout.find(x => x.id === 'goal'); if (e && !e.on) e.on = true; }
