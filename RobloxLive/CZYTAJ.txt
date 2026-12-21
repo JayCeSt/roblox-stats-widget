@@ -1,4 +1,4 @@
-﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.8.2)
+﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.9.0)
 
 Uruchomienie:
 1. Zamknij poprzednią wersję widgetu, jeśli jest otwarta.
@@ -27,6 +27,16 @@ Obsługa:
   Gdy nic nie gra, pokazuje samą liczbę graczy.
   Najedź na nią myszą, a urośnie: okładka, pasek postępu, poprzedni, pauza, następny.
   Kliknij pigułkę (poza przyciskami), żeby wrócić do całego widgetu. Widget pamięta, czy był wyspą.
+- Własny pasek zadań (Ustawienia > Pasek zadań, domyślnie wyłączony): szklany pasek na dole ekranu z przyciskiem
+  Start, wyszukiwaniem, liczbą graczy w Twojej grze (kliknięcie pokazuje albo chowa widget), przypiętymi i otwartymi
+  aplikacjami, muzyką, rozmową na Discordzie, szybkimi ustawieniami (Wi-Fi, dźwięk), zegarem i "pokaż pulpit".
+  Gdy jest włączony, pasek Windows się chowa (autoukrywanie). Wraca sam:
+    * po wyłączeniu tej opcji w ustawieniach,
+    * po zamknięciu widgetu (X albo "Zamknij Roblox Live" przy zegarze),
+    * z menu przy ikonie widgetu: "Przywróć pasek zadań Windows",
+    * po awarii: przy następnym uruchomieniu widgetu, jeśli opcja jest wyłączona,
+    * zawsze: plikiem "Przywroc pasek zadan.cmd" w tym folderze (działa też, gdy widget się nie uruchamia).
+  Ikony zasobnika (te przy zegarze) nie są widoczne na naszym pasku; Wi-Fi i dźwięk są w szybkich ustawieniach.
 - Centrum sterowania na wyspie: po najechaniu na wyspę pod muzyką jest suwak głośności Windows (ikona głośnika
   wycisza) i stoper (klik start/pauza, dwuklik zeruje; gdy chodzi, czas widać na małej wyspie).
   Wyłączysz to w Ustawieniach (Wyspa > Centrum sterowania).

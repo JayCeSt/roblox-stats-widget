@@ -45,6 +45,20 @@ With an Open Cloud API key, the hourly chart is filled straight away from Roblox
 
 Create an Open Cloud API key in the Creator Hub with the `universe.analytics:read` permission and add your experience to it. Paste it in the widget's settings. Funnels appear once your game logs funnel steps with `AnalyticsService:LogOnboardingFunnelStepEvent` or `LogFunnelStepEvent`.
 
+## Custom taskbar (optional, off by default)
+
+Turn on **Custom taskbar** in Settings and a glass bar replaces the Windows taskbar at the bottom of the main screen: Start, search, your game's live player count (click it to show or hide the widget), pinned and open apps, the song that is playing, your Discord call, quick settings (Wi-Fi, sound), the clock and "show desktop". It registers as an app bar, so maximized windows stop above it.
+
+While it is on, the Windows taskbar is hidden (auto-hide). The state it had before is saved in `%APPDATA%\RobloxLive\taskbar.json` and put back:
+
+- when you turn the option off,
+- when you close the widget,
+- from the widget's tray menu: **Restore the Windows taskbar**,
+- after a crash, the next time the widget starts with the option off,
+- at any time with `Przywroc pasek zadan.cmd` in the widget folder, which works even if the widget won't start.
+
+Tray icons next to the clock are not shown on the custom bar; Wi-Fi and sound are in quick settings.
+
 ## Control centre on the island
 
 Hover over the island and a control row appears under the music: a slider for the Windows volume (click the speaker to mute) and a stopwatch (click to start or pause, double-click to reset; while it runs, the time also shows on the small island). You can turn the control centre off in Settings.

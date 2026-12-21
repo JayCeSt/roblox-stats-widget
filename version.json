@@ -1,6 +1,6 @@
 {
-  "version": "1.8.2",
+  "version": "1.9.0",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "999b4516813d678840421bf941618fa99c50d853a730c700a3a6a7e59034b8e9",
-  "notes": "Usunięty przycisk mikrofonu, który wywalał widget."
+  "sha256": "2a517e8c998c1eba091d004388cb0b4b35be612ad6645f88d71cea8a10b30bb0",
+  "notes": "Własny pasek zadań (Ustawienia > Pasek zadań): Start, gracze w grze, aplikacje, muzyka, rozmowa, zegar. Pasek Windows wraca sam po wyłączeniu, zamknięciu widgetu albo plikiem Przywroc pasek zadan.cmd."
 }

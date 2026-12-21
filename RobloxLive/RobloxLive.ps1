@@ -123,7 +123,7 @@ Log "start port=$port"
 
 $http = New-Object System.Net.Http.HttpClient
 $http.Timeout = [TimeSpan]::FromSeconds(25)
-$AppVersion = '1.8.2'
+$AppVersion = '1.9.0'
 $http.DefaultRequestHeaders.UserAgent.ParseAdd('RobloxLive/' + $AppVersion)
 $allowedHosts = @('apis.roblox.com', 'games.roblox.com', 'thumbnails.roblox.com')
 $script:pending = New-Object System.Collections.ArrayList
@@ -316,6 +316,168 @@ public static class RLNotif {
 }
 
 // Talks to the Discord desktop app over its official local RPC pipe, using the user's own Discord application.
+// Własny pasek zadań: stan systemowego paska, rejestracja naszego paska (AppBar), lista okien i ikony.
+public static class RLTaskbar {
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
+  [StructLayout(LayoutKind.Sequential)] struct APPBARDATA { public int cbSize; public IntPtr hWnd; public uint uCallbackMessage; public uint uEdge; public RECT rc; public IntPtr lParam; }
+  delegate bool EnumProc(IntPtr h, IntPtr p);
+  [DllImport("shell32.dll")] static extern UIntPtr SHAppBarMessage(uint msg, ref APPBARDATA d);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string t);
+  [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterWindowMessage(string s);
+  [DllImport("user32.dll")] static extern bool EnumWindows(EnumProc cb, IntPtr p);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cmd);
+  [DllImport("user32.dll")] static extern int GetWindowLong(IntPtr h, int i);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
+  [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+  [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h, uint msg, IntPtr w, IntPtr l, uint flags, uint ms, out IntPtr res);
+  [DllImport("user32.dll", EntryPoint = "GetClassLongPtrW")] static extern IntPtr GetClassLongPtr64(IntPtr h, int i);
+  [DllImport("user32.dll", EntryPoint = "GetClassLongW")] static extern uint GetClassLong32(IntPtr h, int i);
+  [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int size);
+  [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, uint pid);
+  [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr p, int flags, StringBuilder s, ref int size);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+
+  static APPBARDATA Data(IntPtr h) { APPBARDATA d = new APPBARDATA(); d.cbSize = Marshal.SizeOf(typeof(APPBARDATA)); d.hWnd = h; return d; }
+  static IntPtr Tray() { return FindWindow("Shell_TrayWnd", null); }
+  // 1 = autoukrywanie, 2 = zawsze na wierzchu (zwykły pasek)
+  public static int GetState() { APPBARDATA d = Data(Tray()); return (int)SHAppBarMessage(4, ref d).ToUInt32(); }
+  public static void SetState(int s) { APPBARDATA d = Data(Tray()); d.lParam = (IntPtr)s; SHAppBarMessage(10, ref d); }
+  public static void ShowSystem(bool show) { IntPtr h = Tray(); if (h != IntPtr.Zero) ShowWindow(h, show ? 5 : 0); }
+
+  // nasz pasek rezerwuje miejsce na dole ekranu, więc zmaksymalizowane okna go nie zasłaniają
+  public static RECT Register(IntPtr h, int left, int right, int bottom, int height) {
+    APPBARDATA d = Data(h);
+    d.uCallbackMessage = RegisterWindowMessage("RobloxLiveAppBar");
+    SHAppBarMessage(0, ref d);
+    d.uEdge = 3; d.rc.Left = left; d.rc.Right = right; d.rc.Bottom = bottom; d.rc.Top = bottom - height;
+    SHAppBarMessage(2, ref d);
+    d.rc.Top = d.rc.Bottom - height;
+    SHAppBarMessage(3, ref d);
+    return d.rc;
+  }
+  public static void Unregister(IntPtr h) { APPBARDATA d = Data(h); SHAppBarMessage(1, ref d); }
+
+  static IntPtr lastFg = IntPtr.Zero;
+  static Dictionary<string, byte[]> icons = new Dictionary<string, byte[]>();
+  public static void Track(long self1, long self2) {
+    IntPtr f = GetForegroundWindow();
+    if (f == IntPtr.Zero || (long)f == self1 || (long)f == self2 || f == Tray()) return;
+    lastFg = f;
+  }
+  static string Exe(IntPtr h) {
+    uint pid; GetWindowThreadProcessId(h, out pid);
+    IntPtr p = OpenProcess(0x1000, false, pid); if (p == IntPtr.Zero) return "";
+    try { StringBuilder s = new StringBuilder(1024); int n = s.Capacity; return QueryFullProcessImageName(p, 0, s, ref n) ? s.ToString() : ""; } finally { CloseHandle(p); }
+  }
+  static bool TaskWindow(IntPtr h) {
+    if (!IsWindowVisible(h)) return false;
+    int ex = GetWindowLong(h, -20);
+    if ((ex & 0x80) != 0 && (ex & 0x40000) == 0) return false;        // okno narzędziowe
+    if (GetWindow(h, 4) != IntPtr.Zero && (ex & 0x40000) == 0) return false;   // ma właściciela
+    if ((ex & 0x08000000) != 0 && (ex & 0x40000) == 0) return false;  // nie aktywuje się
+    int cloaked; if (DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) return false;
+    StringBuilder c = new StringBuilder(256); GetClassName(h, c, 256);
+    string cls = c.ToString();
+    if (cls == "Progman" || cls == "WorkerW" || cls == "Shell_TrayWnd" || cls == "Shell_SecondaryTrayWnd") return false;
+    return GetWindowTextLengthOk(h);
+  }
+  static bool GetWindowTextLengthOk(IntPtr h) { StringBuilder s = new StringBuilder(2); return GetWindowText(h, s, 2) > 0; }
+
+  // lista okien jak na pasku zadań: [{h, t, exe, k, min, fg}]
+  public static string Windows(long self1, long self2) {
+    Track(self1, self2);
+    List<object> list = new List<object>();
+    EnumWindows(delegate (IntPtr h, IntPtr p) {
+      if ((long)h == self1 || (long)h == self2 || !TaskWindow(h)) return true;
+      StringBuilder t = new StringBuilder(512); GetWindowText(h, t, 512);
+      string exe = Exe(h);
+      string key = (exe.Length == 0 || exe.EndsWith("ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase)) ? "w" + ((long)h).ToString() : "e" + ((uint)exe.ToLowerInvariant().GetHashCode()).ToString();
+      if (!icons.ContainsKey(key)) { byte[] png = WindowIcon(h, exe); icons[key] = png; }
+      Dictionary<string, object> w = new Dictionary<string, object>();
+      w["h"] = (long)h; w["t"] = t.ToString(); w["exe"] = exe; w["k"] = icons[key] != null ? key : ""; w["min"] = IsIconic(h); w["fg"] = h == lastFg;
+      list.Add(w);
+      return true;
+    }, IntPtr.Zero);
+    return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(list);
+  }
+  static byte[] Png(System.Drawing.Icon ic) {
+    if (ic == null) return null;
+    using (System.Drawing.Bitmap b = ic.ToBitmap()) using (MemoryStream m = new MemoryStream()) { b.Save(m, System.Drawing.Imaging.ImageFormat.Png); return m.ToArray(); }
+  }
+  static byte[] WindowIcon(IntPtr h, string exe) {
+    try {
+      IntPtr r;
+      SendMessageTimeout(h, 0x7F, (IntPtr)1, IntPtr.Zero, 2, 120, out r);           // WM_GETICON, ICON_BIG
+      if (r == IntPtr.Zero) SendMessageTimeout(h, 0x7F, (IntPtr)2, IntPtr.Zero, 2, 120, out r);
+      if (r == IntPtr.Zero) r = IntPtr.Size == 8 ? GetClassLongPtr64(h, -14) : (IntPtr)GetClassLong32(h, -14);
+      if (r != IntPtr.Zero && !exe.EndsWith("ApplicationFrameHost.exe", StringComparison.OrdinalIgnoreCase)) {
+        byte[] fromExe = null;
+        try { if (exe.Length > 0) fromExe = Png(System.Drawing.Icon.ExtractAssociatedIcon(exe)); } catch { }
+        if (fromExe != null) return fromExe;
+      }
+      if (r != IntPtr.Zero) return Png(System.Drawing.Icon.FromHandle(r));
+      if (exe.Length > 0) return Png(System.Drawing.Icon.ExtractAssociatedIcon(exe));
+    } catch { }
+    return null;
+  }
+  public static byte[] Icon(string key) { byte[] b; return icons.TryGetValue(key ?? "", out b) ? b : null; }
+
+  // przypięte aplikacje z paska Windows: [{i, n, target, k}]
+  static List<Dictionary<string, object>> pins = null; static DateTime pinsAt = DateTime.MinValue;
+  public static string Pins() {
+    if (pins == null || (DateTime.UtcNow - pinsAt).TotalSeconds > 30) {
+      pins = new List<Dictionary<string, object>>(); pinsAt = DateTime.UtcNow;
+      try {
+        string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), @"Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar");
+        if (Directory.Exists(dir)) {
+          Type ws = Type.GetTypeFromProgID("WScript.Shell"); object sh = ws != null ? Activator.CreateInstance(ws) : null;
+          string[] files = Directory.GetFiles(dir, "*.lnk"); Array.Sort(files);
+          for (int i = 0; i < files.Length && i < 16; i++) {
+            string f = files[i], target = "";
+            try { if (sh != null) { object l = ws.InvokeMember("CreateShortcut", System.Reflection.BindingFlags.InvokeMethod, null, sh, new object[] { f }); target = Convert.ToString(l.GetType().InvokeMember("TargetPath", System.Reflection.BindingFlags.GetProperty, null, l, null)); } } catch { }
+            string key = "p" + ((uint)f.ToLowerInvariant().GetHashCode()).ToString();
+            if (!icons.ContainsKey(key)) { try { icons[key] = Png(System.Drawing.Icon.ExtractAssociatedIcon(f)); } catch { icons[key] = null; } }
+            Dictionary<string, object> d = new Dictionary<string, object>();
+            d["i"] = i; d["n"] = Path.GetFileNameWithoutExtension(f); d["target"] = target; d["k"] = icons[key] != null ? key : ""; d["path"] = f;
+            pins.Add(d);
+          }
+        }
+      } catch { }
+    }
+    List<object> o = new List<object>();
+    foreach (Dictionary<string, object> d in pins) { Dictionary<string, object> c = new Dictionary<string, object>(d); c.Remove("path"); o.Add(c); }
+    return new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(o);
+  }
+  public static string PinPath(int i) { if (pins == null || i < 0 || i >= pins.Count) return ""; return Convert.ToString(pins[i]["path"]); }
+
+  // kliknięcie ikony: przywróć, przełącz albo zminimalizuj aktywne okno
+  public static void Activate(long hw) {
+    IntPtr h = (IntPtr)hw;
+    if (IsIconic(h)) { ShowWindow(h, 9); Fore(h); lastFg = h; return; }
+    if (h == lastFg && GetForegroundWindow() == h) { ShowWindow(h, 6); lastFg = IntPtr.Zero; return; }
+    Fore(h); lastFg = h;
+  }
+  static void Fore(IntPtr h) {
+    keybd_event(0x12, 0, 0, UIntPtr.Zero); keybd_event(0x12, 0, 2, UIntPtr.Zero);   // Alt odblokowuje przełączanie okien
+    SetForegroundWindow(h);
+  }
+  // skróty Windows: Start, wyszukiwanie, szybkie ustawienia, powiadomienia, pulpit
+  public static void Key(string k) {
+    byte letter = 0;
+    if (k == "search") letter = 0x53; else if (k == "quick") letter = 0x41; else if (k == "notif") letter = 0x4E; else if (k == "desk") letter = 0x44; else if (k != "start") return;
+    keybd_event(0x5B, 0, 0, UIntPtr.Zero);
+    if (letter != 0) { keybd_event(letter, 0, 0, UIntPtr.Zero); keybd_event(letter, 0, 2, UIntPtr.Zero); }
+    keybd_event(0x5B, 0, 2, UIntPtr.Zero);
+  }
+}
+
 // Głośność systemu (Core Audio, domyślne wyjście dźwięku)
 public static class RLAudio {
   [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")] class MMDeviceEnumeratorCo { }
@@ -780,7 +942,7 @@ function Ensure-Extra {
   try {
     Add-Type -AssemblyName System.Web.Extensions
     Add-Type -AssemblyName System.Xml
-    $refs = @([System.Web.Script.Serialization.JavaScriptSerializer].Assembly.Location, [Security.Cryptography.ProtectedData].Assembly.Location, [System.Xml.XmlDocument].Assembly.Location, [System.Uri].Assembly.Location, [System.IO.Pipes.NamedPipeClientStream].Assembly.Location)
+    $refs = @([System.Web.Script.Serialization.JavaScriptSerializer].Assembly.Location, [Security.Cryptography.ProtectedData].Assembly.Location, [System.Xml.XmlDocument].Assembly.Location, [System.Uri].Assembly.Location, [System.IO.Pipes.NamedPipeClientStream].Assembly.Location, [System.Drawing.Icon].Assembly.Location)
     Add-Type -TypeDefinition $rlExtraCs -Language CSharp -ReferencedAssemblies $refs -IgnoreWarnings -ErrorAction Stop
     $script:extraOk = $true
     [RLSec]::En = ($script:lang -eq 'en')
@@ -790,6 +952,106 @@ function Ensure-Extra {
     $script:extraOk = $false
   }
   return $script:extraOk
+}
+# ---------- własny pasek zadań ----------
+# Systemowy pasek chowamy tylko po tym, jak nasz pasek się wczytał. Stan sprzed zmiany zapisujemy w taskbar.json,
+# żeby przywrócić go przy zamknięciu, przy następnym starcie po awarii, z menu przy zegarze i plikiem
+# "Przywróć pasek zadań.cmd" w folderze widgetu.
+$barPath = Join-Path $data 'taskbar.json'
+$script:bar = $null; $script:barWv = $null; $script:barHidden = $false
+function Restore-SystemBar {
+  try {
+    if (-not (Ensure-Extra)) { return }
+    $st = Read-Json $barPath
+    [RLTaskbar]::ShowSystem($true)
+    if ($st -and $null -ne $st.prevState) { [RLTaskbar]::SetState([int]$st.prevState) }
+    if (Test-Path $barPath) { Remove-Item $barPath -Force }
+    $script:barHidden = $false
+    Log 'pasek zadan Windows przywrocony'
+  } catch { Log ('przywracanie paska: ' + $_.Exception.Message) }
+}
+function Hide-SystemBar {
+  if ($script:barHidden) { return }
+  if (-not (Test-Path $barPath)) {
+    $prev = [RLTaskbar]::GetState()
+    @{ prevState = $prev; at = (Get-Date).ToString('s') } | ConvertTo-Json | Set-Content -Path $barPath -Encoding UTF8
+  }
+  [RLTaskbar]::SetState(1)       # autoukrywanie: okna dostają cały ekran
+  [RLTaskbar]::ShowSystem($false)
+  $script:barHidden = $true
+}
+function Stop-Bar {
+  $b = $script:bar
+  $script:bar = $null
+  if ($b) {
+    try { [RLTaskbar]::Unregister($b.Handle) } catch {}
+    try { $b.Close(); $b.Dispose() } catch {}
+  }
+  $script:barWv = $null
+  Restore-SystemBar
+}
+function Set-BarConfig([bool]$on) {
+  # zapis wprost, bez Save-Config: klucz API zostaje zaszyfrowany tak, jak był
+  try { $c = Read-Json $cfgPath; if ($c) { $c | Add-Member -NotePropertyName bar -NotePropertyValue $on -Force; ($c | ConvertTo-Json -Depth 6) | Set-Content -Path $cfgPath -Encoding UTF8 } } catch {}
+}
+function Start-Bar {
+  if ($script:bar) { return $true }
+  if (-not $script:form) { throw (Tx 'Pasek zadań działa tylko w oknie bez ramki (WebView2).' 'The taskbar needs the borderless window (WebView2).') }
+  if (-not (Ensure-Extra)) { throw (Tx 'Ta funkcja nie uruchomiła się na tym komputerze.' 'This feature did not start on this PC.') }
+  $scr = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+  $sc = Get-WinScale
+  $h = [int](48 * $sc)
+  $f = New-Object System.Windows.Forms.Form
+  $f.Text = 'Roblox Live Bar'
+  $f.FormBorderStyle = 'None'; $f.ShowInTaskbar = $false; $f.StartPosition = 'Manual'; $f.TopMost = $true
+  $f.BackColor = [System.Drawing.Color]::FromArgb(16, 18, 26)
+  $f.Bounds = New-Object System.Drawing.Rectangle($scr.Left, ($scr.Bottom - $h), $scr.Width, $h)
+  $wv = New-Object Microsoft.Web.WebView2.WinForms.WebView2
+  $props = New-Object Microsoft.Web.WebView2.WinForms.CoreWebView2CreationProperties
+  $props.UserDataFolder = Join-Path $data 'wv2'
+  $wv.CreationProperties = $props
+  $wv.DefaultBackgroundColor = [System.Drawing.Color]::FromArgb(255, 16, 18, 26)
+  $wv.Dock = 'Fill'
+  $f.Controls.Add($wv)
+  $script:bar = $f; $script:barWv = $wv; $script:barH = $h
+  $wv.add_CoreWebView2InitializationCompleted({
+    param($s, $e)
+    try {
+      if (-not $e.IsSuccess) { Log ('pasek: webview2 ' + $e.InitializationException.Message); Stop-Bar; return }
+      $st = $script:barWv.CoreWebView2.Settings
+      $st.AreDefaultContextMenusEnabled = $false; $st.IsStatusBarEnabled = $false; $st.IsZoomControlEnabled = $false; $st.AreBrowserAcceleratorKeysEnabled = $false
+      $script:barWv.CoreWebView2.add_NewWindowRequested({ param($s2, $e2) $e2.Handled = $true })
+      $script:barWv.CoreWebView2.add_ProcessFailed({ param($s2, $e2) Log 'pasek: strona padla, przywracam pasek Windows'; Stop-Bar })
+      # systemowy pasek chowamy dopiero, gdy nasz naprawdę się wczytał
+      $script:barWv.CoreWebView2.add_NavigationCompleted({ param($s2, $e2)
+        try {
+          if (-not $e2.IsSuccess) { Log 'pasek: strona sie nie wczytala'; Stop-Bar; return }
+          if (-not $script:bar) { return }
+          Hide-SystemBar
+          $b = $script:bar; $scr2 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $rc = [RLTaskbar]::Register($b.Handle, $scr2.Left, $scr2.Right, $scr2.Bottom, $script:barH)
+          $b.Bounds = New-Object System.Drawing.Rectangle($rc.Left, $rc.Top, ($rc.Right - $rc.Left), ($rc.Bottom - $rc.Top))
+        } catch { Log ('pasek: ' + $_.Exception.Message); Stop-Bar }
+      })
+      $script:barWv.CoreWebView2.Navigate($url + '&view=bar')
+    } catch { Log ('pasek: ' + $_.Exception.Message); Stop-Bar }
+  })
+  $f.add_HandleCreated({
+    try {
+      $hw = $script:bar.Handle
+      $ex = [RLWin]::GetWindowLong($hw, -20)
+      [void][RLWin]::SetWindowLong($hw, -20, ($ex -bor 0x80 -bor 0x08000000))   # bez Alt+Tab, nie kradnie aktywnego okna
+    } catch {}
+  })
+  $f.add_Shown({ try { [void]$script:barWv.EnsureCoreWebView2Async($null) } catch { Log ('pasek: ' + $_.Exception.Message); Stop-Bar } })
+  $f.Show()
+  return $true
+}
+function Get-BarState {
+  $self1 = 0L; $self2 = 0L
+  try { $self1 = [long]$script:form.Handle } catch {}
+  try { if ($script:bar) { $self2 = [long]$script:bar.Handle } } catch {}
+  return '{"wins":' + [RLTaskbar]::Windows($self1, $self2) + ',"pins":' + [RLTaskbar]::Pins() + ',"widget":' + $(if ($script:form -and $script:form.Visible) { 'true' } else { 'false' }) + '}'
 }
 function Get-Live($q) {
   if (-not (Ensure-Extra)) { return ('{"ok":false,"error":' + (ConvertTo-Json (Tx 'Ta funkcja nie uruchomiła się na tym komputerze (szczegóły w log.txt).' 'This feature did not start on this PC (details in log.txt).')) + '}') }
@@ -1663,6 +1925,11 @@ function Handle($ctx) {
   if ($req.HttpMethod -eq 'GET' -and ($path -eq '/' -or $path -eq '/index.html')) {
     Send $ctx 200 'text/html; charset=utf-8' ([IO.File]::ReadAllBytes((Join-Path $root 'index.html'))); return
   }
+  if ($path -eq '/bar/icon' -and [string]$req.QueryString['t'] -eq $token) {
+    $png = $null; try { $png = [RLTaskbar]::Icon([string]$req.QueryString['k']) } catch {}
+    if ($png) { Send $ctx 200 'image/png' $png } else { Send $ctx 404 'text/plain' ([Text.Encoding]::UTF8.GetBytes('')) }
+    return
+  }
   if ($req.Headers['X-Token'] -ne $token) { SendJson $ctx @{ error = 'forbidden' } 403; return }
   $body = $null
   if ($req.HasEntityBody) {
@@ -1737,6 +2004,25 @@ function Handle($ctx) {
         SendJson $ctx ([string][RLAudio]::Set($v, $mu))
       } else { SendJson $ctx ([string][RLAudio]::Get()) }
     }
+    '/bar' {
+      if ($req.HttpMethod -eq 'POST') {
+        $on = [bool]$body.on
+        try {
+          if ($on) { [void](Start-Bar) } else { Stop-Bar }
+          Set-BarConfig $on
+          SendJson $ctx @{ ok = $true; on = [bool]$script:bar }
+        } catch { Log ('pasek: ' + $_.Exception.Message); try { Stop-Bar } catch {}; Set-BarConfig $false; SendJson $ctx @{ ok = $false; error = $_.Exception.Message } }
+      } else { SendJson $ctx @{ on = [bool]$script:bar } }
+    }
+    '/bar/state' { if (-not $script:bar) { SendJson $ctx @{ wins = @(); pins = @() }; return }; SendJson $ctx ([string](Get-BarState)) }
+    '/bar/act' { try { [RLTaskbar]::Activate([long]$body.h) } catch {}; SendJson $ctx @{ ok = $true } }
+    '/bar/key' { try { [RLTaskbar]::Key([string]$body.k) } catch {}; SendJson $ctx @{ ok = $true } }
+    '/bar/launch' {
+      $lp = ''; try { $lp = [RLTaskbar]::PinPath([int]$body.i) } catch {}
+      if ($lp -and (Test-Path -LiteralPath $lp)) { try { Start-Process -FilePath $lp } catch { Log ('pasek: ' + $_.Exception.Message) } }
+      SendJson $ctx @{ ok = [bool]$lp }
+    }
+    '/bar/widget' { if ($script:form.Visible -and $script:form.WindowState -ne 'Minimized') { Hide-Widget } else { Show-Widget }; SendJson $ctx @{ ok = $true } }
     '/discord/stop' {
       if (Ensure-Extra) { [RLDiscord]::Stop([bool]$body.forget) }
       SendJson $ctx @{ ok = $true }
@@ -1781,6 +2067,7 @@ function Pump-Server {
 
 function Stop-All {
   Log 'stop'
+  try { if ($script:barHidden -or (Test-Path $barPath)) { Restore-SystemBar } } catch {}
   try { $listener.Stop() } catch {}
   try { Remove-Item $lockPath -Force } catch {}
 }
@@ -1909,20 +2196,24 @@ function New-Tray {
   $miIsl  = $menu.Items.Add((Tx 'Tryb wyspy' 'Island mode'))
   $miSet  = $menu.Items.Add((Tx 'Ustawienia' 'Settings'))
   $miUpd  = $menu.Items.Add((Tx 'Sprawdź aktualizacje' 'Check for updates'))
+  $miBar  = $menu.Items.Add((Tx 'Przywróć pasek zadań Windows' 'Restore the Windows taskbar'))
   [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
   $miQuit = $menu.Items.Add((Tx 'Zamknij Roblox Live' 'Quit Roblox Live'))
-  $script:trayItems = @{ show = $miShow; isl = $miIsl; set = $miSet; upd = $miUpd; quit = $miQuit }
+  $script:trayItems = @{ show = $miShow; isl = $miIsl; set = $miSet; upd = $miUpd; bar = $miBar; quit = $miQuit }
   $menu.add_Opening({
     $script:trayItems.show.Text = $(if ($script:form.Visible) { Tx 'Schowaj widget' 'Hide widget' } else { Tx 'Pokaż widget' 'Show widget' })
     $script:trayItems.isl.Text = $(if ($script:isl) { Tx 'Zwykły widget' 'Full widget' } else { Tx 'Tryb wyspy' 'Island mode' })
     $script:trayItems.set.Text = (Tx 'Ustawienia' 'Settings')
     $script:trayItems.upd.Text = (Tx 'Sprawdź aktualizacje' 'Check for updates')
+    $script:trayItems.bar.Text = (Tx 'Przywróć pasek zadań Windows' 'Restore the Windows taskbar')
+    $script:trayItems.bar.Visible = [bool]($script:bar -or $script:barHidden -or (Test-Path $barPath))
     $script:trayItems.quit.Text = (Tx 'Zamknij Roblox Live' 'Quit Roblox Live')
   })
   $miShow.add_Click({ if ($script:form.Visible) { Hide-Widget } else { Show-Widget } })
   $miIsl.add_Click({ Show-Widget; Send-Page 'island' })
   $miSet.add_Click({ Show-Widget; Send-Page 'settings' })
   $miUpd.add_Click({ Show-Widget; Send-Page 'update' })
+  $miBar.add_Click({ try { Stop-Bar } catch {}; Set-BarConfig $false; Send-Page 'bar-off' })
   $miQuit.add_Click({ $script:form.Close() })
   $ni.ContextMenuStrip = $menu
   $ni.add_MouseClick({ param($s, $e) if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) { if ($script:form.Visible -and $script:form.WindowState -ne 'Minimized') { Hide-Widget } else { Show-Widget } } })
@@ -2031,8 +2322,15 @@ function Start-WebView2Window {
     $style = [RLWin]::GetWindowLong($hw, -16)
     [void][RLWin]::SetWindowLong($hw, -16, ($style -bor 0x00020000 -bor 0x00080000)) # minimalizacja z paska zadan
   })
-  $form.add_Shown({ [void]$script:wv.EnsureCoreWebView2Async($null); try { New-Tray } catch { Log ("tray: " + $_.Exception.Message); $script:form.ShowInTaskbar = $true } })
-  $form.add_FormClosing({ Save-Window; try { if ($script:tray) { $script:tray.Visible = $false; $script:tray.Dispose(); $script:tray = $null } } catch {} })
+  $form.add_Shown({
+    [void]$script:wv.EnsureCoreWebView2Async($null); try { New-Tray } catch { Log ("tray: " + $_.Exception.Message); $script:form.ShowInTaskbar = $true }
+    # własny pasek: włącz, jeśli był włączony; po awarii albo wyłączeniu oddaj pasek Windows
+    try {
+      $c0 = Read-Json $cfgPath
+      if ($c0 -and [bool]$c0.bar) { [void](Start-Bar) } elseif (Test-Path $barPath) { Restore-SystemBar }
+    } catch { Log ('pasek przy starcie: ' + $_.Exception.Message); try { Stop-Bar } catch {} }
+  })
+  $form.add_FormClosing({ Save-Window; try { Stop-Bar } catch {}; try { if ($script:tray) { $script:tray.Visible = $false; $script:tray.Dispose(); $script:tray = $null } } catch {} })
   $form.add_LocationChanged({ $script:dirty = Get-Date })
   $form.add_SizeChanged({ $script:dirty = Get-Date })
   # zminimalizowane okno: strona przestaje sie rysowac i oddaje pamiec
@@ -2049,6 +2347,7 @@ function Start-WebView2Window {
   $timer.add_Tick({
     try { Step-WinAnim } catch { Log ("anim: " + $_.Exception.Message); $script:anim = $null }
     try { Pump-Server } catch { Log ("pump: " + $_.Exception.Message) }
+    if ($script:bar) { try { $s1 = 0L; $s2 = 0L; try { $s1 = [long]$script:form.Handle; $s2 = [long]$script:bar.Handle } catch {}; [RLTaskbar]::Track($s1, $s2) } catch {} }
     $now = Get-Date
     if ($script:dirty -and ($now - $script:dirty).TotalSeconds -gt 1) { $script:dirty = $null; Save-Window }
     if ($script:quitAt -and $now -gt $script:quitAt) { $script:quitAt = $null; $script:form.Close() }
