@@ -45,6 +45,17 @@ With an Open Cloud API key, the hourly chart is filled straight away from Roblox
 
 Create an Open Cloud API key in the Creator Hub with the `universe.analytics:read` permission and add your experience to it. Paste it in the widget's settings. Funnels appear once your game logs funnel steps with `AnalyticsService:LogOnboardingFunnelStepEvent` or `LogFunnelStepEvent`.
 
+## Game alerts, records and goals
+
+The island tells you on its own when something happens in your game:
+
+- **Spikes and drops:** the player count rose or fell by at least 25% (and at least 5 players) in about 10 minutes.
+- **New record:** more players at once than ever since the widget started tracking the game.
+- **Goal reached:** set a player goal in Settings (for example 1000) and the island celebrates when you hit it.
+- **Daily summary:** after 9 PM you get the day's peak, average and new visits.
+
+The **Player record** and **Player goal** tiles show the record and your progress, and **My games** lists live players in every game you have added; click one to switch to it. Alerts can be turned off in Settings.
+
 ## Notifications on the widget (optional, off by default)
 
 In Settings, choose **Only Discord** or **All** under notifications. When a notification arrives, it drops down below the island for a few seconds and shows the app, the sender and the message (an incoming call gets a green ringing icon); in the full widget a banner slides in at the top. Click it to dismiss. **Hide message text** shows only who wrote. **Show a test notification** plays a sample message, an incoming call and a call on the island, so you can see it without waiting for a real one.

@@ -1,6 +1,6 @@
 {
-  "version": "1.7.4",
+  "version": "1.8.0",
   "zip": "dist/RobloxLive.zip",
-  "sha256": "fe4a07f4e49ce89542a5c955dd76d7861ffebb04352b99cf861ecdfe9cff2c76",
-  "notes": "Na małej wyspie z muzyką z lewej strony widać teraz liczbę graczy w grze."
+  "sha256": "e20bb46f8f74aabaf36a50a20e9927ae22d1616e0547b904add1f90d85b9f0c9",
+  "notes": "Alarmy gry na wyspie: skoki i spadki graczy, nowy rekord, cel graczy, podsumowanie dnia. Nowe kafelki: Rekord graczy, Cel graczy i Moje gry (wszystkie Twoje gry naraz)."
 }

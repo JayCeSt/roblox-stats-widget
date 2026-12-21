@@ -1,4 +1,4 @@
-﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.7.4)
+﻿Roblox Live - widget ze statystykami gry Roblox (wersja 1.8.0)
 
 Uruchomienie:
 1. Zamknij poprzednią wersję widgetu, jeśli jest otwarta.
@@ -27,6 +27,11 @@ Obsługa:
   Gdy nic nie gra, pokazuje samą liczbę graczy.
   Najedź na nią myszą, a urośnie: okładka, pasek postępu, poprzedni, pauza, następny.
   Kliknij pigułkę (poza przyciskami), żeby wrócić do całego widgetu. Widget pamięta, czy był wyspą.
+- Alarmy gry (Ustawienia > Alarmy gry): wyspa sama daje znać, gdy liczba graczy w 10 minut skoczy albo spadnie
+  o co najmniej 25% (minimum 5 osób), gdy padnie nowy rekord graczy, gdy gra dojdzie do Twojego celu
+  i wieczorem po 21:00 pokazuje podsumowanie dnia (szczyt, średnia, nowe wizyty).
+  Kafelki "Rekord graczy" i "Cel graczy" pokazują rekord i postęp do celu. Kafelek "Moje gry" pokazuje,
+  ilu graczy jest teraz we wszystkich grach z listy; kliknięcie gry przełącza na nią widget.
 - Powiadomienia (Ustawienia > Powiadomienia na widgecie: Wyłączone, Tylko Discord, Wszystkie):
   gdy przyjdzie powiadomienie, zjeżdża na chwilę pod wyspą i pokazuje aplikację, nadawcę i treść
   (połączenie przychodzące ma zieloną ikonę słuchawki).

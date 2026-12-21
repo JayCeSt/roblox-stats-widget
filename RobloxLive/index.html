@@ -54,6 +54,22 @@ header{display:flex;align-items:center;gap:11px;padding:6px 4px 2px}
 .tile b{font-size:22px;font-weight:600;letter-spacing:-.02em}
 .tile i{font-style:normal;color:var(--faint);font-size:13px;margin-left:5px}
 h2{font-size:13px;font-weight:600;color:var(--mute);margin:8px 6px 0;letter-spacing:.01em}
+.khint2{font-size:12px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gbar{height:5px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:7px}
+.gbar span{display:block;height:100%;width:0;border-radius:3px;background:linear-gradient(90deg,#34d399,#a7f3d0);transition:width .6s ease}
+.gbar.done span{background:linear-gradient(90deg,#fbbf24,#fde68a)}
+.games{padding:12px 14px 10px;border-radius:18px;display:flex;flex-direction:column;gap:6px}
+.games .ch{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:var(--mute);white-space:nowrap}
+.games .ch b{color:var(--ink);font-weight:600}
+#gmList{display:flex;flex-direction:column;gap:2px}
+.gmr{display:flex;align-items:center;gap:9px;padding:5px 6px;margin:0 -6px;border-radius:10px;cursor:pointer;border:0;background:transparent;color:inherit;font:inherit;text-align:left;width:calc(100% + 12px)}
+.gmr:hover{background:rgba(255,255,255,.07)}
+.gmr.cur{background:rgba(255,255,255,.1)}
+.gmr img{width:26px;height:26px;border-radius:7px;flex:none;background:rgba(255,255,255,.1);object-fit:cover}
+.gmr span{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gmr b{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.gmr b::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#34d399;margin-right:6px;vertical-align:1px}
+.gmr b.zero::before{background:rgba(255,255,255,.3)}
 .minibars{display:flex;align-items:flex-end;gap:3px;height:22px;margin-top:6px}
 .minibars span{flex:1;border-radius:2px;background:rgba(255,255,255,.55);min-height:2px}
 .fun{padding:12px 14px;display:flex;flex-direction:column;gap:9px;border-radius:18px}
@@ -461,6 +477,12 @@ body.en.editing .panel.nocall .dmeta b::after{content:"Shows up during a call"}
     <div class="panel tile glass" data-w="favs"><small>Ulubione</small><b id="favs">–</b><span class="chg" id="favsC"></span></div>
     <div class="panel tile glass" data-w="likes"><small>Polubienia</small><b id="likes">–</b><i id="votes"></i><span class="chg" id="likesC"></span></div>
     <div class="panel tile glass" data-w="maxp"><small>Na serwer</small><b id="maxp">–</b></div>
+    <div class="panel tile glass" data-w="rec"><small>Rekord graczy</small><b id="recV">–</b><span class="khint2" id="recD"></span></div>
+    <div class="panel tile glass" data-w="goal"><small id="goalL">Cel graczy</small><b id="goalV">–</b><div class="gbar"><span id="goalF"></span></div></div>
+    <section class="panel games glass" data-w="games" id="games" aria-label="Moje gry">
+      <div class="ch"><b>Moje gry</b><span id="gmNote"></span></div>
+      <div id="gmList"></div>
+    </section>
     <section class="panel hourly glass" data-w="hourly" id="hourly">
       <div class="ch"><b>Gracze w ostatnich 24 h</b><span id="hrNote"></span></div>
       <svg id="hrs" aria-label="Najwięcej graczy w każdej godzinie z ostatnich 24 godzin"></svg>
@@ -550,6 +572,15 @@ body.en.editing .panel.nocall .dmeta b::after{content:"Shows up during a call"}
       <input type="radio" name="days" id="d7" value="7"><label for="d7">7 dni</label>
       <input type="radio" name="days" id="d30" value="30"><label for="d30">30 dni</label>
     </div>
+  </div>
+
+  <div class="grp glass">
+    <span class="lbl">Alarmy gry</span>
+    <label class="sw"><span>Skoki i spadki graczy, nowy rekord</span><input type="checkbox" id="inAlerts"><span class="tr"></span></label>
+    <label class="sw" style="margin-top:4px"><span>Podsumowanie dnia o 21:00</span><input type="checkbox" id="inDaySum"><span class="tr"></span></label>
+    <label for="inGoal" style="margin-top:6px">Cel graczy</label>
+    <input type="text" id="inGoal" placeholder="Na przykład 1000" autocomplete="off" inputmode="numeric">
+    <div class="hint">Gdy gra dojdzie do celu, wyspa da znać. Alarmy pokazują się na wyspie albo u góry widgetu.</div>
   </div>
 
   <div class="grp glass">
@@ -880,6 +911,32 @@ const EN = {
   "{0} dzwoni": "{0} is calling",
   "Ogólny": "General",
   "Ty": "You",
+  "Rekord graczy": "Player record",
+  "Cel graczy": "Player goal",
+  "Moje gry": "My games",
+  "Najwięcej graczy naraz, odkąd widget śledzi grę": "Most players at once since the widget started tracking",
+  "Postęp do celu z ustawień": "Progress towards the goal from Settings",
+  "Gracze teraz we wszystkich Twoich grach, kliknij, żeby przełączyć": "Players now in all your games, click one to switch",
+  "Alarmy gry": "Game alerts",
+  "Skoki i spadki graczy, nowy rekord": "Player spikes and drops, new record",
+  "Podsumowanie dnia o 21:00": "Daily summary at 9 PM",
+  "Na przykład 1000": "For example 1000",
+  "Gdy gra dojdzie do celu, wyspa da znać. Alarmy pokazują się na wyspie albo u góry widgetu.": "When the game reaches the goal, the island lets you know. Alerts show on the island or at the top of the widget.",
+  "Nowy rekord graczy!": "New player record!",
+  "{0} graczy naraz, poprzednio {1}": "{0} players at once, previous best {1}",
+  "Gracze rosną": "Players rising",
+  "Gracze spadają": "Players dropping",
+  "+{0} w {1} min, teraz {2}": "+{0} in {1} min, now {2}",
+  "−{0} w {1} min, teraz {2}": "−{0} in {1} min, now {2}",
+  "Cel osiągnięty!": "Goal reached!",
+  "{0} graczy naraz, cel {1}": "{0} players at once, goal {1}",
+  "Podsumowanie dnia": "Today's summary",
+  "Szczyt {0} o {1}, średnio {2}": "Peak {0} at {1}, average {2}",
+  "wizyty +{0}": "visits +{0}",
+  "dziś o {0}": "today at {0}",
+  "Cel: {0}": "Goal: {0}",
+  "Ustaw cel w ustawieniach": "Set a goal in Settings",
+  "razem {0}": "{0} total",
   "Wklej": "Paste",
   "W schowku nie ma linku do gry.": "The clipboard has no game link.",
   "Nie mam dostępu do schowka. Kliknij pole i naciśnij Ctrl+V.": "I can't read the clipboard. Click the field and press Ctrl+V.",
@@ -918,7 +975,7 @@ function translateDom(root) {
   document.title = 'Roblox Live';
 }
 const TOKEN = new URLSearchParams(location.search).get('t') || '';
-const DEF = {placeId: '', every: 60, apiKey: '', funnel: '', days: 7, onTop: false, music: true, games: [], layout: null, island: false, notif: 'off', notifHide: false, discordOn: false, lang: 'auto'};
+const DEF = {placeId: '', every: 60, apiKey: '', funnel: '', days: 7, onTop: false, music: true, games: [], layout: null, island: false, notif: 'off', notifHide: false, discordOn: false, lang: 'auto', alerts: true, daySum: true, goal: 0, rec: {}, sumDay: ''};
 let cfg = {...DEF}, universe = null, game = null, timer = null, anaTimer = null, busy = false;
 
 function parsePlace(s) {
@@ -985,6 +1042,8 @@ async function refresh() {
       if (!universe) throw new Error(T('Nie znalazłem gry o numerze {0}', cfg.placeId));
       loadThumb();
       await loadHist();
+      const gm = cfg.games.find(x => x.placeId === cfg.placeId);
+      if (gm && (gm.uid !== universe || !gm.name)) { gm.uid = universe; saveCfg().catch(() => {}); }
     }
     const [g, v] = await Promise.all([
       getJSON('https://games.roblox.com/v1/games?universeIds=' + universe),
@@ -993,17 +1052,128 @@ async function refresh() {
     game = g.data && g.data[0];
     if (!game) throw new Error(T('Roblox nie zwrócił danych gry'));
     const vote = v && v.data && v.data[0];
+    const gm0 = cfg.games.find(x => x.placeId === cfg.placeId);
+    if (gm0 && game.name && gm0.name !== game.name) { gm0.name = game.name; saveCfg().catch(() => {}); }
     render(game, vote);
     record(game, vote);
+    checkAlerts(game);
     drawSpark(hist);
     showChanges();
     drawHourly();
+    refreshGames();
     $('upd').textContent = T('Odświeżono {0}', new Date().toLocaleTimeString(LOC, {hour: '2-digit', minute: '2-digit', second: '2-digit'}));
   } catch (e) {
     $('upd').textContent = T('Błąd: {0}', niceErr(e));
   } finally {
     busy = false; $('btnRefresh').classList.remove('spin');
   }
+}
+// ---------- alarmy gry: skoki graczy, rekord, cel, podsumowanie dnia ----------
+const alertSeen = {up: 0, dn: 0, rec: 0};
+const dayKey = (t = Date.now()) => { const d = new Date(t); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+function gameAlert(title, body, tone) {
+  pushNotif({app: $('gname').textContent || 'Roblox', kind: 'game', tone, title, body, icon: $('thumb').getAttribute('src') || ''});
+}
+function checkAlerts(g) {
+  if (!universe) return;
+  const now = Date.now(), p = g.playing || 0, u = String(universe);
+  cfg.rec = cfg.rec && typeof cfg.rec === 'object' ? cfg.rec : {};
+  let dirty = false;
+  // rekord: pierwszy raz bierzemy największą liczbę z historii, potem pilnujemy na bieżąco
+  const r = cfg.rec[u];
+  if (!r) {
+    let best = [now, p]; for (const h of hist) if (h[1] > best[1]) best = [h[0], h[1]];
+    cfg.rec[u] = {p: best[1], t: best[0]}; dirty = true;
+  } else if (p > r.p) {
+    const old = r.p; cfg.rec[u] = {p, t: now}; dirty = true;
+    if (cfg.alerts !== false && old >= 3 && now - alertSeen.rec > 30 * 60e3) { alertSeen.rec = now; gameAlert(T('Nowy rekord graczy!'), T('{0} graczy naraz, poprzednio {1}', nf.format(p), nf.format(old)), 'rec'); }
+  }
+  // skok albo spadek: porównanie ze stanem sprzed około 10 minut
+  if (cfg.alerts !== false) {
+    let base = null; for (const h of hist) { if (h[0] <= now - 9 * 60e3 && h[0] >= now - 25 * 60e3) base = h; }
+    if (base) {
+      const d = p - base[1], thr = Math.max(5, Math.ceil(base[1] * 0.25)), mins = Math.round((now - base[0]) / 60e3);
+      if (d >= thr && now - alertSeen.up > 20 * 60e3) { alertSeen.up = now; gameAlert(T('Gracze rosną'), T('+{0} w {1} min, teraz {2}', nf.format(d), mins, nf.format(p)), 'up'); }
+      else if (-d >= thr && now - alertSeen.dn > 20 * 60e3) { alertSeen.dn = now; gameAlert(T('Gracze spadają'), T('−{0} w {1} min, teraz {2}', nf.format(-d), mins, nf.format(p)), 'dn'); }
+    }
+  }
+  // cel: raz dziennie, gdy liczba graczy go przekroczy
+  const goal = Number(cfg.goal) || 0;
+  if (goal > 0 && p >= goal && cfg.goalHit !== goal + '@' + dayKey()) {
+    cfg.goalHit = goal + '@' + dayKey(); dirty = true;
+    gameAlert(T('Cel osiągnięty!'), T('{0} graczy naraz, cel {1}', nf.format(p), nf.format(goal)), 'goal');
+  }
+  // podsumowanie dnia: raz, po 21:00
+  const d0 = new Date(); if (cfg.daySum !== false && d0.getHours() >= 21 && cfg.sumDay !== dayKey()) {
+    const start = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate()).getTime();
+    const today = hist.filter(h => h[0] >= start);
+    if (today.length >= 3) {
+      cfg.sumDay = dayKey(); dirty = true;
+      let pk = today[0]; for (const h of today) if (h[1] > pk[1]) pk = h;
+      const avg = Math.round(today.reduce((a, h) => a + h[1], 0) / today.length);
+      const v0 = today.find(h => h[2] != null), v1 = [...today].reverse().find(h => h[2] != null);
+      const dv = v0 && v1 ? v1[2] - v0[2] : null;
+      gameAlert(T('Podsumowanie dnia'), T('Szczyt {0} o {1}, średnio {2}', nf.format(pk[1]), hm(pk[0]), nf.format(avg)) + (dv != null && dv > 0 ? ', ' + T('wizyty +{0}', nf.format(dv)) : ''), 'sum');
+    }
+  }
+  renderRecGoal(p);
+  if (dirty) saveCfg().catch(() => {});
+}
+function renderRecGoal(p) {
+  const r = cfg.rec && universe && cfg.rec[String(universe)];
+  $('recV').textContent = r ? nf.format(r.p) : '–';
+  $('recD').textContent = r ? (dayKey(r.t) === dayKey() ? T('dziś o {0}', hm(r.t)) : new Date(r.t).toLocaleDateString(LOC, {day: 'numeric', month: 'short'})) : '';
+  const goal = Number(cfg.goal) || 0, bar = $('goalF').parentElement;
+  if (goal > 0) {
+    const pc = Math.min(100, Math.round(p / goal * 100));
+    $('goalL').textContent = T('Cel: {0}', nf.format(goal)); $('goalV').textContent = pc + '%';
+    $('goalF').style.width = pc + '%'; bar.classList.toggle('done', p >= goal);
+  } else { $('goalL').textContent = T('Cel graczy'); $('goalV').textContent = '–'; $('goalF').style.width = '0'; $('goalV').title = T('Ustaw cel w ustawieniach'); }
+}
+// ---------- moje gry: gracze teraz we wszystkich grach z listy ----------
+let gmBusy = false;
+async function refreshGames() {
+  if (!isOn('games') || gmBusy || !cfg.games.length) { if (!cfg.games.length) $('gmList').innerHTML = ''; return; }
+  gmBusy = true;
+  try {
+    let dirty = false;
+    for (const gm of cfg.games) if (!gm.uid) {
+      try { const u = await getJSON('https://apis.roblox.com/universes/v1/places/' + gm.placeId + '/universe'); if (u.universeId) { gm.uid = u.universeId; dirty = true; } } catch {}
+    }
+    const ids = cfg.games.map(g => g.uid).filter(Boolean);
+    if (!ids.length) return;
+    const [g, ic] = await Promise.all([
+      getJSON('https://games.roblox.com/v1/games?universeIds=' + ids.join(',')),
+      getJSON('https://thumbnails.roblox.com/v1/games/icons?universeIds=' + ids.join(',') + '&size=50x50&format=Png&isCircular=false').catch(() => null)
+    ]);
+    const by = {}, icons = {};
+    for (const d of (g && g.data) || []) by[d.id] = d;
+    for (const d of (ic && ic.data) || []) if (d.imageUrl && /^https:\/\/[a-z0-9.-]+\.rbxcdn\.com\//.test(d.imageUrl)) icons[d.targetId] = d.imageUrl;
+    const box = $('gmList'); box.innerHTML = '';
+    let total = 0;
+    for (const gm of cfg.games) {
+      const d = by[gm.uid]; if (!d) continue;
+      if (d.name && gm.name !== d.name) { gm.name = d.name; dirty = true; }
+      total += d.playing || 0;
+      const row = document.createElement('button'); row.className = 'gmr' + (gm.placeId === cfg.placeId ? ' cur' : '');
+      const im = document.createElement('img'); im.alt = ''; if (icons[gm.uid]) im.src = icons[gm.uid];
+      const nm = document.createElement('span'); nm.textContent = String(d.name || gm.placeId).replace(/^\s*\[[^\]]*\]\s*/, '');
+      const pl = document.createElement('b'); pl.textContent = nf.format(d.playing || 0); if (!d.playing) pl.className = 'zero';
+      row.append(im, nm, pl);
+      row.onclick = () => { if (!editing && gm.placeId !== cfg.placeId) switchGame(gm.placeId); };
+      box.append(row);
+    }
+    $('gmNote').textContent = ids.length > 1 ? T('razem {0}', nf.format(total)) : '';
+    if (dirty) saveCfg().catch(() => {});
+  } catch {} finally { gmBusy = false; }
+}
+async function switchGame(pid) {
+  cfg.placeId = pid;
+  const i = cfg.games.findIndex(g => g.placeId === pid);
+  if (i > 0) cfg.games.unshift(cfg.games.splice(i, 1)[0]);
+  saveCfg().catch(() => {});
+  resetGame(); schedule();
+  await refresh(); analytics(); refreshGames();
 }
 function niceErr(e) {
   if (e instanceof TypeError) return T('widget nie łączy się z programem Roblox Live. Uruchom go ponownie.');
@@ -1637,6 +1807,7 @@ function pushNotif(n) {
   if (!nNow) showNextNotif();
 }
 function notifText(n) {
+  if (n.kind === 'game') return {top: [n.app, n.title].filter(Boolean).join(' · '), body: n.body || ''};
   if (n.kind === 'call') return {top: [n.app, T('Połączenie przychodzące')].filter(Boolean).join(' · '), body: cfg.notifHide ? T('Ktoś dzwoni') : (n.body || n.title || T('Ktoś dzwoni'))};
   const body = cfg.notifHide ? T('Nowa wiadomość') : (n.body || '');
   return {top: [n.app, cfg.notifHide && n.app === 'Discord' ? '' : n.title].filter(Boolean).join(' · ') || n.app, body: body || (cfg.notifHide ? '' : n.title) || ''};
@@ -1647,9 +1818,10 @@ function fillNotifEl(root, n) {
   root.querySelector('.nbody').textContent = t.body;
   ico.innerHTML = '';
   root.classList.toggle('ring', n.kind === 'call');
-  ico.style.background = n.kind === 'call' ? '#23a55a' : APP_COL[n.app] || 'rgba(255,255,255,.16)';
+  ico.style.background = n.kind === 'call' ? '#23a55a' : n.kind === 'game' ? ({up: '#10b981', dn: '#ef4444', rec: '#f59e0b', goal: '#f59e0b'}[n.tone] || '#6366f1') : APP_COL[n.app] || 'rgba(255,255,255,.16)';
   if (n.kind === 'call') ico.innerHTML = PHONE_SVG;
-  else if (n.icon && !cfg.notifHide) {
+  else if (n.kind === 'game' && n.tone !== 'sum') ico.textContent = {up: '↑', dn: '↓', rec: '★', goal: '★'}[n.tone] || '•';
+  else if (n.icon && (!cfg.notifHide || n.kind === 'game')) {
     const im = document.createElement('img'); im.alt = ''; im.src = n.icon;
     im.onerror = () => { im.remove(); ico.textContent = (n.app || '?')[0]; };
     ico.append(im);
@@ -1870,6 +2042,9 @@ const WIDGETS = [
   {id: 'favs', name: 'Ulubione', desc: 'Ze zmianą z 24 h', def: 'S'},
   {id: 'likes', name: 'Polubienia', desc: 'Procent łapek w górę', def: 'S'},
   {id: 'maxp', name: 'Graczy na serwer', desc: 'Limit z ustawień gry', def: 'S'},
+  {id: 'rec', name: 'Rekord graczy', desc: 'Najwięcej graczy naraz, odkąd widget śledzi grę', def: 'S'},
+  {id: 'goal', name: 'Cel graczy', desc: 'Postęp do celu z ustawień', def: 'S'},
+  {id: 'games', name: 'Moje gry', desc: 'Gracze teraz we wszystkich Twoich grach, kliknij, żeby przełączyć', def: 'L'},
   {id: 'hourly', name: 'Wykres godzinowy', desc: 'Gracze w ostatnich 24 h', def: 'L'},
   {id: 'music', name: 'Muzyka', desc: 'Co gra w Windows, z przyciskami', def: 'L'},
   {id: 'discord', name: 'Rozmowa na Discordzie', desc: 'Kanał, osoby i czas rozmowy, widać tylko w trakcie', def: 'L'},
@@ -1882,7 +2057,7 @@ const WIDGETS = [
 const SIZES = ['S', 'M', 'L'], SIZE_NAME = {S: 'Mały', M: 'Średni', L: 'Duży'};
 let layout = [], editing = false, lp = null, drag = null;
 function defLayout() {
-  return WIDGETS.map(w => ({id: w.id, on: w.id === 'music' ? cfg.music !== false : w.id === 'discord' ? !!cfg.discordOn : ANA.includes(w.id) ? !!cfg.apiKey : true, size: w.def}));
+  return WIDGETS.map(w => ({id: w.id, on: w.id === 'music' ? cfg.music !== false : w.id === 'discord' ? !!cfg.discordOn : w.id === 'goal' ? Number(cfg.goal) > 0 : w.id === 'games' ? cfg.games.length > 1 : ANA.includes(w.id) ? !!cfg.apiKey : true, size: w.def}));
 }
 function initLayout() {
   const def = defLayout(), known = new Set(WIDGETS.map(w => w.id)), seen = new Set();
@@ -2051,6 +2226,8 @@ async function openSettings() {
   segSet('every', cfg.every); segSet('days', cfg.days);
   $('inKey').value = cfg.apiKey;
   segSet('lang', cfg.lang === 'pl' || cfg.lang === 'en' ? cfg.lang : 'auto');
+  $('inAlerts').checked = cfg.alerts !== false; $('inDaySum').checked = cfg.daySum !== false;
+  $('inGoal').value = Number(cfg.goal) > 0 ? String(cfg.goal) : '';
   segSet('notif', cfg.notif || 'off'); $('inNHide').checked = !!cfg.notifHide;
   $('inDSecret').value = '';
   renderDiscordSetup(); if (cfg.discordOn) nextLive(300);
@@ -2078,6 +2255,11 @@ async function saveSettings() {
   cfg.layout = layout; cfg.music = isOn('music');
   cfg.notif = segGet('notif') || 'off'; cfg.notifHide = $('inNHide').checked;
   cfg.lang = segGet('lang') || 'auto';
+  cfg.alerts = $('inAlerts').checked; cfg.daySum = $('inDaySum').checked;
+  const hadGoal = Number(cfg.goal) > 0;
+  cfg.goal = Math.max(0, parseInt($('inGoal').value.replace(/[^\d]/g, ''), 10) || 0);
+  if (!hadGoal && cfg.goal > 0) { const e = layout.find(x => x.id === 'goal'); if (e && !e.on) e.on = true; }
+  if (game) renderRecGoal(game.playing || 0);
   if (!cfg.games.some(g => g.placeId === pid)) cfg.games.unshift({placeId: pid, name: ''});
   cfg.games = cfg.games.slice(0, 8);
   const gameChanged = pid !== cfg.placeId;
@@ -2120,7 +2302,7 @@ function showFirstRun() {
 }
 function hideGate() { $('gate').classList.add('hidden'); $('main').classList.remove('hidden'); }
 function resetGame() {
-  universe = null; game = null; hist = []; cloudHours = null;
+  universe = null; game = null; hist = []; cloudHours = null; alertSeen.up = alertSeen.dn = alertSeen.rec = 0;
   for (const id of ['playingC', 'visitsC', 'favsC', 'likesC']) chg($(id), null);
   $('hrs').innerHTML = ''; $('hrNote').textContent = ''; $('hrSrc').textContent = '';
   for (const id of ['playing', 'visits', 'favs', 'likes', 'maxp', 'dau', 'rev', 'd1', 'sess']) $(id).textContent = '–';
